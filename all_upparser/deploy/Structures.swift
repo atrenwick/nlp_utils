@@ -575,7 +575,7 @@ struct XMLConllElement {
     let blob: String // content of s.text == conll lines with sent id line added in by parser
 }
 
-struct XmlHeaderAttribs : Codable {
+struct XmlHeaderAttribs: Codable {
     // get lengths for sequences, subtokens, defaulting to 1 and, for latter, -99 if CNN-BiLSTM, -1 if error, or, if supplied value, this value
     var xmlTitle: String
     var xmlAuthorName: String
