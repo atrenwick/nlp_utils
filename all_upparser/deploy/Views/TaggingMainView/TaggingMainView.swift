@@ -63,9 +63,6 @@ struct TaggingMainView: View {
                 }
 
                 ExportConfigExtractedView()
-                //#if debug
-                //                RunExplicitButtonExtractedView(myConfig: $myConfig)
-                //#endif
                 
                 // MARK: the Go button
                 Section{

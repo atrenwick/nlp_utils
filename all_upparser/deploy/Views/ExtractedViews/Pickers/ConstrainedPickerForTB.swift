@@ -19,8 +19,7 @@ struct ConstrainedPickerForTBView: View{
                 Text(tb.shortTidy).tag(tb)
             }
         }
-        .onChange(of: model.myConfig.parsingConfig.selectedLanguage) {
-        }
+        .onChange(of: model.myConfig.parsingConfig.selectedLanguage) { updateSelectedTB() }
     }
 }
 

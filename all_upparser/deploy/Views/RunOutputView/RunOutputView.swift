@@ -60,6 +60,9 @@ struct RunOutputView: View {
                 }
         }
     }
+}
+
+extension RunOutputView {
     func safelyProcessRunURL(selectedURL: URL){
         do {
             let data = try Data(contentsOf: selectedURL)
@@ -69,8 +72,5 @@ struct RunOutputView: View {
             print("Failed to decode: \(error)")
         }
     }
-
+    
 }
-
-
-

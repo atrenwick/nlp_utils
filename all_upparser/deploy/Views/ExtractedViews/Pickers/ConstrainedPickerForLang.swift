@@ -17,16 +17,9 @@ struct ConstrainedPickerForLangView: View{
                 Text(lang.displayName.uppercased())
             }
         }
-        .onChange(of: model.myConfig.parsingConfig.modelArchitecture) {
-            updateLangAndTB()
-        }
-        .onChange(of: model.myConfig.parsingConfig.selectedLanguage) {
-            updateSelectedModel()
-        }
-        .onChange(of: model.myConfig.inputConfig.selectedInputFile){
-            updateSelectedLanguage()
-            
-        }
+        .onChange(of: model.myConfig.parsingConfig.modelArchitecture) { updateLangAndTB() }
+        .onChange(of: model.myConfig.parsingConfig.selectedLanguage) { updateSelectedModel() }
+        .onChange(of: model.myConfig.inputConfig.selectedInputFile){ updateSelectedLanguage() }
     }
 }
 

@@ -119,15 +119,13 @@ struct RunOutputDetailView: View{
             run.runMetas.unread = false
         }
     }
-    
 }
 
 extension RunOutputDetailView{
     func runXMLWriter()  throws -> URL? {
         @Bindable var model = model
-        guard let folderURL = model.myConfig.exportConfig.targetFolderURL else {
-            if model.myConfig.parsingConfig.verbosity.rawValue > 1{ print("Guard 661 fail")
-            }
+        guard model.myConfig.exportConfig.targetFolderURL != nil else {
+            if model.myConfig.parsingConfig.verbosity.rawValue > 1{ print("Guard 661 fail") }
             throw PipelineError.ExportError.outputFolderCreationError
         }
         outputString = makeSentDictionary(runs: model.allRunOutputs, safeHeaderAttribs: run.runMetas.safeHeaderAttribs, processingStatus: run.runMetas.processingStatus)
@@ -153,53 +151,11 @@ extension RunOutputDetailView{
         var currentSentID: String = ""
         var toksInCurrentSent: Dictionary<String,ConsolidatedToken> = [:]
         var sentToTokDict: Dictionary<String,[String:ConsolidatedToken]> = [:]
-        var currentToken: ConsolidatedToken
-        //        var stringStorage: [String] = []
-        var currentTokID: String
         for run in runs{
+            let runDesc = [run.runMetas.safeHeaderAttribs.modelArchitecture, run.runMetas.lang, run.runMetas.treebank].joined(separator: "_")
             for sent in run.runData.sents{
-                currentSentID = sent.sentID
-                if sentToTokDict.keys.contains(currentSentID){
-                    toksInCurrentSent = sentToTokDict[currentSentID]!
-                } else {
-                    toksInCurrentSent = [:]
-                    
-                }
-                for token in sent.conllData{
-                    currentTokID = token.unwrappedUUID
-                    if toksInCurrentSent.keys.contains(currentTokID){
-                        currentToken = toksInCurrentSent[currentTokID]!
-                    } else {
-                        currentToken = ConsolidatedToken(
-                            tokid: token.tokid,
-                            tokUUID: token.unwrappedUUID,
-                            form: token.form,
-                            posData: [],
-                            lemmaData: [],
-                            featsData: [],
-                            headData: [],
-                            deprelData: []
-                        )
-                    }
-                    let runDesc = [run.runMetas.safeHeaderAttribs.modelArchitecture, run.runMetas.lang, run.runMetas.treebank].joined(separator: "_")
-                    currentToken.posData.append(
-                        ConsolidatedAnnotationData(source: "\(runDesc)_pos", value: token.upos == "_" ? token.xpos : token.upos)
-                    )
-                    currentToken.lemmaData.append(
-                        ConsolidatedAnnotationData(source: "\(runDesc)_lemma", value: token.lemma)
-                    )
-                    currentToken.featsData.append(
-                        ConsolidatedAnnotationData(source: "\(runDesc)_feats", value: token.feats)
-                    )
-                    currentToken.headData.append(
-                        ConsolidatedAnnotationData(source: "\(runDesc)_head", value: token.head)
-                    )
-                    currentToken.deprelData.append(
-                        ConsolidatedAnnotationData(source: "\(runDesc)_deprel", value: token.deprel)
-                    )
-                    toksInCurrentSent[currentTokID] = currentToken
-                }
-                sentToTokDict[currentSentID] = toksInCurrentSent
+                (toksInCurrentSent, currentSentID) = processOneSentence(sentToTokDict: sentToTokDict, sent: sent, runDesc: runDesc)
+                  sentToTokDict[currentSentID] = toksInCurrentSent
             }
         }
         var myStringDump: [String] = []
@@ -234,5 +190,46 @@ extension RunOutputDetailView{
         let outputString = [xmlHeader, myStringDump.joined(separator: "\n"), xmlFooter].joined(separator: "\n")
         return outputString
     }
-}
+    
+    func processOneToken(token: Token, toksInCurrentSent: Dictionary<String,ConsolidatedToken>, runDesc: String) -> ConsolidatedToken {
+        var currentToken: ConsolidatedToken
+        let currentTokID: String
+        
+        currentTokID = token.unwrappedUUID
+        if toksInCurrentSent.keys.contains(currentTokID){
+            currentToken = toksInCurrentSent[currentTokID]!
+        } else {
+            currentToken = ConsolidatedToken(
+                tokid: token.tokid,
+                tokUUID: token.unwrappedUUID,
+                form: token.form,
+                posData: [],
+                lemmaData: [],
+                featsData: [],
+                headData: [],
+                deprelData: []
+            )
+        }
+        for thisAnnotation in AnnotationsToCondolidate.allCases{
+            currentToken.appendAnnotations(conllDataToken: token, runDesc: runDesc, annotation: thisAnnotation)
+        }
+        return currentToken
+    }
+    
+    func processOneSentence(sentToTokDict: Dictionary<String,[String:ConsolidatedToken]>, sent: Sentence, runDesc: String) -> (Dictionary<String,ConsolidatedToken>, String) {
+        let currentSentID = sent.sentID
+        var toksInCurrentSent: Dictionary<String,ConsolidatedToken> = [:]
+        if sentToTokDict.keys.contains(currentSentID){
+            toksInCurrentSent = sentToTokDict[currentSentID]!
+        } else {
+            toksInCurrentSent = [:]
+        }
+        for token in sent.conllData{
+            let currentToken = processOneToken(token: token, toksInCurrentSent: toksInCurrentSent, runDesc: runDesc)
+            toksInCurrentSent[currentToken.tokUUID] = currentToken
+        }
+        return (toksInCurrentSent: toksInCurrentSent, currentSentID: currentSentID)
+    }
 
+    
+}

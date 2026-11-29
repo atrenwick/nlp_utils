@@ -6,7 +6,6 @@
 //
 import SwiftUI
 
-
 ///BigGoButtonReadinessExtractedView is the alert section that appears based on `missingReqsMessage` which is a calculated property
 struct TaggingMainGoSectionUpperHalfView: View{
     @Binding var currentStatus: String
@@ -26,7 +25,6 @@ struct TaggingMainGoSectionUpperHalfView: View{
             missingReqsMessage: missingReqsMessage
         )
         if myConfig.viewSettings.showLoadProgress  {
-//            Text("part2")
             VStack {
                 ProgressView(
                     value: isLoading ? Double(loadedCount) : 0.0,
@@ -44,8 +42,3 @@ struct TaggingMainGoSectionUpperHalfView: View{
         }
     }
 }
-
-
-
-
-
