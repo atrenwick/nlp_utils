@@ -57,6 +57,4 @@ extension TaggingOffsetParamsView{
             return false
         }
     }
-    
-
 }

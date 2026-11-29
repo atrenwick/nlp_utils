@@ -9,14 +9,17 @@ import SwiftUI
 /// tqdm-style text line. uses  caller to track processed/total/startTime
 struct TqdmProgressBarView: View {
     @Binding var myConfig: TaggerConfig
-
+    
     var body: some View {
         Text(tqdmLine())
             .font(.system(.footnote, design: .monospaced))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
     }
+    
+}
 
+extension TqdmProgressBarView {
     private func tqdmLine(width: Int = 20) -> String {
         let fraction = myConfig.progressConfig.totalCount > 0 ? Double(myConfig.progressConfig.processedCount) / Double(myConfig.progressConfig.totalCount) : 0
         let filled = Int(fraction * Double(width))

@@ -26,11 +26,3 @@ where T.RawValue == String, T.TreebankType == Language.Treebank {
     }
 }
 
-
-extension SetDefaultsConstrainedTBPickerView{
-    var availableTreebanks: [Language.Treebank] {
-        ConfigurationRules.availableTreebanks(for: selectedArchitecture, language: selectedLang as! Language)
-            .sorted {$0.shortTidy < $1.shortTidy}
-    }
-}
-

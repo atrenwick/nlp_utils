@@ -27,15 +27,3 @@ where T.RawValue == String, T.TreebankType == Language.Treebank {
 }
 
 
-extension SetDefaultsConstrainedLangPickerView{
-    var availableLanguages: [Language] {
-        ConfigurationRules.availableLanguages(for: selectedArchitecture)
-        }
-    
-    func updateSelectedTB(){
-        if let first = $selection.wrappedValue.availableTBs.first {
-            selectedTreebankDefault = first
-        }
-
-    }
-}

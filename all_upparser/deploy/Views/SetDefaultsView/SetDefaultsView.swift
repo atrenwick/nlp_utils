@@ -82,14 +82,6 @@ struct SetDefaultsView: View {
                         selectedArchitecture: $selectedArchitectureDefault
                 )
                     SetDefaultsConstrainedTBPickerView(title: "Treebank", selectedLang: $selectedLanguageDefault, selectedTreebank: $selectedTreebankDefault, selectedArchitecture: $selectedArchitectureDefault)
-//                    Picker("Treebank", selection: $selectedTreebankDefault){
-//                        ForEach(selectedLanguageDefault.availableTBs.sorted {$0.shortTidy < $1.shortTidy}){tb in
-//                            Text(tb.shortTidy).tag(tb)
-//                        }
-//                    }
-//                    .onChange(of: selectedLanguageDefault) { _, newLang in
-//                        selectedTreebankDefault = newLang.defaultTB
-//                    }
                     
                     Picker("Max pipeline step", selection: $maxPipelineStepDefault){
                         ForEach(PipelineStep.allCases){step in
@@ -118,11 +110,7 @@ struct SetDefaultsView: View {
                         }
                     }
                     .onChange(of: secLemSourceDefault){_, newValue in
-                        if secLemSourceDefault == priLemSourceDefault {
-                            if let remaining = LemmaSource.allCases.filter({ format in format != secLemSourceDefault  }).first{
-                                priLemSourceDefault = remaining
-                            }
-                        }
+                        updateLemmaSource(onPrimaryPicker: true)
                     }
                     Picker("Secondary method", selection: $secLemSourceDefault){
                         ForEach(LemmaSource.allCases.sorted {$0.rawValue < $1.rawValue}){lsource in
@@ -130,11 +118,7 @@ struct SetDefaultsView: View {
                         }
                     }
                     .onChange(of: priLemSourceDefault){_, newValue in
-                        if secLemSourceDefault == priLemSourceDefault {
-                            if let remaining = LemmaSource.allCases.filter({ format in format != priLemSourceDefault  }).first{
-                                secLemSourceDefault = remaining
-                            }
-                        }
+                        updateLemmaSource(onPrimaryPicker: false)
                     }
                 }
                 Section("View"){
