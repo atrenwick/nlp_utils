@@ -18,7 +18,9 @@ struct ArchitecturePickerView: View{
                 Text(modarch.displayName)
             }
         }.onChange(of: model.myConfig.parsingConfig.modelArchitecture){
-            if model.myConfig.parsingConfig.modelArchitecture == .distilbert && model.myConfig.inputConfig.inputFileType == .txt {model.myConfig.parsingConfig.tokenizingMethod = .nltokeniser}
+            if model.myConfig.parsingConfig.modelArchitecture == .distilbert && model.myConfig.inputConfig.inputFileType == .txt {
+                model.myConfig.parsingConfig.tokenizingMethod = .nltokeniser
+            }
         }
     }
 }

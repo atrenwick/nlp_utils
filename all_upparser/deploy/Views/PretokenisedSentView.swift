@@ -16,20 +16,7 @@ struct PretokenisedSentView : View {
                 ForEach(instance.tokens, id:\.self){tok in
                 Text(tok)}
             }
-            .onDelete(perform: removeItems)
+            .onDelete(perform: model.removePretokSent)
         }
-    }
-    
-}
-
-extension PretokenisedSentView{
-    private func removeItems(_ offsets: IndexSet) {
-        @Bindable var model = model
-        guard !offsets.isEmpty else { return }
-        // 2. Filter the offsets to ensure they are actually within the current bounds.
-        let validOffsets = IndexSet(offsets.filter { $0 < model.pretokSentsOut.count })
-        // If no offsets are valid (e.g., the user swiped on a deleted cell), just bail.
-        guard !validOffsets.isEmpty else { return }
-        model.pretokSentsOut.remove(atOffsets: offsets)
     }
 }

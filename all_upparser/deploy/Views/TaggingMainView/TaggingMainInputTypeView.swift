@@ -18,23 +18,7 @@ struct TaggingMainInputTypeView: View{
                 Text(fType.rawValue)}
         }
         .onChange(of: model.myConfig.inputConfig.inputFileType) { _, newFileType in
-            updateInputType(newFileType: newFileType)
-        }
-    }
-}
-
-extension TaggingMainInputTypeView{
-    func updateInputType(newFileType: InputFileType){
-        switch newFileType{
-            case .txt:
-                model.myConfig.parsingConfig.runRetokeniser = true
-            case .manual:
-                model.myConfig.parsingConfig.runRetokeniser = false
-            case .conll, .xml, .xmlConll:
-                if model.myConfig.inputConfig.detectLanguage, let detectedLang = FileIngestionWorkflow.detectLangInFilename(
-                    inputURL: model.fileContainerModel.localSandboxFileURL) {
-                    model.myConfig.parsingConfig.selectedLanguage = detectedLang
-                }
+            model.myConfig.updateInputType(newFileType: newFileType, fileContainerModel: model.fileContainerModel)
         }
     }
 }

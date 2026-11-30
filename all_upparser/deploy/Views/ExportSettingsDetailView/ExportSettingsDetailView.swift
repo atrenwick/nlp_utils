@@ -34,5 +34,3 @@ struct ExportSettingsDetailView: View {
 //#Preview {
 //    ExportSettingsDetailView().environment(AppModel())
 //}
-
-

@@ -36,6 +36,24 @@ struct TaggerConfig{
             self.matchFileNameType = TaggerConfig.resolveBool(passed: matchFileNameType, key: "matchFileNameTypeDefault", default: true)
             self.displayName = String(UUID().uuidString.prefix(5))
         }
+        func processImportAttempt(result: Result<[URL], any Error>){
+            switch result {
+                case .success(let urls):
+                    guard let url = urls.first else { return }
+                    let gotAccess = url.startAccessingSecurityScopedResource()
+                    defer { if gotAccess { url.stopAccessingSecurityScopedResource() } }
+                    do {
+                        let _ = try String(contentsOf: url, encoding: .utf8)
+                        // hand off to your pipeline here
+                    } catch {
+                        print("Failed to read file: \(error)")
+                    }
+                case .failure(let error):
+                    print("Folder selection error: \(error.localizedDescription)")
+            }
+        }
+        
+        
     }
     
     struct ParsingConfig{
@@ -56,7 +74,7 @@ struct TaggerConfig{
         var priLemSource: LemmaSource
         var secLemSource: LemmaSource
         var getSecLems: Bool
-//        var runExplicit: Bool
+        //        var runExplicit: Bool
         var loadingStatusMessage: String
         var loadingProgress: Double
         var loadingComplete: Bool
@@ -83,7 +101,6 @@ struct TaggerConfig{
             priLemSource: LemmaSource? = nil,
             secLemSource: LemmaSource? = nil,
             getSecLems: Bool? = nil,
-//            runExplicit: Bool? = nil,
             loadingStatusMessage: String? = nil,
             loadingProgress: Double? = nil,
             loadingComplete: Bool? = nil,
@@ -214,6 +231,7 @@ struct TaggerConfig{
             self.interruptRequested = false
             self.processingStatus = ProcessingStatus.notstarted
         }
+
     }
     // sentences ::
     struct InputData{
@@ -259,7 +277,7 @@ struct TaggerConfig{
         var showLoadProgress: Bool = false
         var showProcessingProgress: Bool = false
     }
-
+    
     // top level init
     init(
         parsingConfig: ParsingConfig = ParsingConfig(),
@@ -301,7 +319,7 @@ struct TaggerConfig{
         }
         return fallback
     }
-        static func resolveRawRep<T: RawRepresentable>(passed: T?, key: String, fallback: T) -> T where T.RawValue == Int {
+    static func resolveRawRep<T: RawRepresentable>(passed: T?, key: String, fallback: T) -> T where T.RawValue == Int {
         if let value = passed { return value }
         
         // Note: Using object(forKey:) as? Int avoids UserDefaults' default '0' bug  if the key hasn't been saved yet.
@@ -322,5 +340,100 @@ struct TaggerConfig{
         }
         outputData.reset() // full reinit
         print("Running resetters")
+    }
+    
+    mutating func updateSelectedLanguage(){
+        if inputConfig.detectLanguage {
+            if let detectedLang = FileIngestionWorkflow.detectLangInFilename(inputURL:inputConfig.selectedInputFile){
+                parsingConfig.selectedLanguage = detectedLang
+            }
+        }
+
+    }
+    mutating func processImportRequest(fileContainerModel: SourceFileContainerModel, result: Result<[URL], any Error>){
+        switch result {
+        case .success(let urls):
+            guard let externalURL = urls.first else { return }
+            
+            // 1. Gain temporary sandbox access to external file
+            let gotAccess = externalURL.startAccessingSecurityScopedResource()
+            defer {
+                if gotAccess { externalURL.stopAccessingSecurityScopedResource() }
+            }
+            
+            do {
+                let localURL = try SandboxImporter.importToSandbox(from: externalURL)
+                // set LOCAL sandbox URL to var in the observable class instance so everyone can see it
+                fileContainerModel.localSandboxFileURL = localURL
+                inputConfig.selectedInputFile = localURL
+                inputConfig.displayName = localURL.lastPathComponent
+                if inputConfig.matchFileNameType {
+                    let currentExtension = localURL.pathExtension
+                    if let success = InputFileType(rawValue: currentExtension){
+                        inputConfig.inputFileType = success
+                    }
+                }
+                print("Successfully ingested file to sandbox: \(localURL.path)")
+            } catch {
+                print("Failed to import file to sandbox: \(error)")
+            }
+        case .failure(let error):
+            print("File picker error: \(error.localizedDescription)")
+        }
+    }
+    
+    // what's this really looking for :: filetype -> extension -> if detect lang, :: sets RunRetokeniser, now actual file extension
+    mutating func updateInputType(newFileType: InputFileType, fileContainerModel: SourceFileContainerModel){
+        switch newFileType{
+            case .txt:
+                parsingConfig.runRetokeniser = true
+            case .manual:
+                parsingConfig.runRetokeniser = false
+            case .conll, .xml, .xmlConll:
+                if inputConfig.detectLanguage, let detectedLang = FileIngestionWorkflow.detectLangInFilename(
+                    inputURL: fileContainerModel.localSandboxFileURL) {
+                    parsingConfig.selectedLanguage = detectedLang
+                }
+        }
+    }
+    mutating func updateInputFileType(_ newValue: Bool, fileContainerModel: SourceFileContainerModel) {
+        guard newValue,
+              let detectedValue = fileContainerModel.localSandboxFileURL?.pathExtension,
+              let convertedExt = InputFileType(rawValue: detectedValue.replacingOccurrences(of: ".", with: ""))
+        else { return }
+        inputConfig.inputFileType = convertedExt
+    }
+    
+
+    mutating func addCurrentConfig(){
+        let newRequest = PipelineBuildRequest(
+            languageCode: parsingConfig.selectedLanguage,
+            base: parsingConfig.modelArchitecture,
+            treebank: parsingConfig.selectedTreebank
+        )
+        parsingConfig.pipelineRequests.append(newRequest)
+    }
+
+    var safePercent: String {
+        let overallTotal = progressConfig.totalCount * parsingConfig.pipelineRequests.count
+        if overallTotal == progressConfig.processedCount {
+            if progressConfig.processedCount == 0 {return "0" } else { return "100"}
+        } else {
+            let tidyPercent = (Double(progressConfig.processedCount) / Double(overallTotal) ) * 100
+            return String(format: "%.1f", tidyPercent)
+        }
+    }
+
+    var speedInfo: ProgressBarRateData {
+        var etaInternal = ""
+        var rateInternal = ""
+        if let unwrappedStartTime = progressConfig.startTime, progressConfig.processedCount > 0 {
+            let elapsed = Date().timeIntervalSince(unwrappedStartTime)
+            let rate = Double(progressConfig.processedCount) / max(elapsed, 0.001)
+            let remaining = rate > 0 ? Double(progressConfig.totalCount - progressConfig.processedCount) / rate : 0
+            etaInternal = String(format: "ETA %ds", Int(remaining))
+            rateInternal = String(format: "%.1fit/s", rate, )
+        }
+        return ProgressBarRateData(eta: etaInternal, rate: rateInternal)
     }
 }

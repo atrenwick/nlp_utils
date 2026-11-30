@@ -28,7 +28,7 @@ struct TokenisationEditView: View {
                 }
                 .swipeActions(edge: .leading){
                     Button{
-                        insertItem( model.myConfig.parsingConfig.insertNewTokPosition, relativeTo: token.id)
+                        model.insertTempToken( model.myConfig.parsingConfig.insertNewTokPosition, relativeTo: token.id)
                     } label: {
                             Image(systemName: model.myConfig.parsingConfig.insertNewTokPosition.imageName)
                     }
@@ -43,16 +43,4 @@ struct TokenisationEditView: View {
             }
         }
     }
-}
-
-extension TokenisationEditView{
-    
-    func insertItem(_ position: InsertPosition, relativeTo id: UUID){
-        @Bindable var model = model
-        guard let index = model.toks.firstIndex(where: { $0.id == id }) else { return }
-        let newItem = TempToken(form: "")
-        let insertionIndex = (position == .before) ? index : index + 1
-        model.toks.insert(newItem, at: insertionIndex)
-    }
-    
 }

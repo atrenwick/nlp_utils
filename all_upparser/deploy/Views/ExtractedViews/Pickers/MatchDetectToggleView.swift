@@ -15,32 +15,13 @@ struct MatchDetectToggleView: View{
         @Bindable var model = model
         Toggle(isOn: $model.myConfig.inputConfig.detectLanguage) {
             Text("Autodetect Language")
-        }.onChange(of: model.myConfig.inputConfig.detectLanguage, updateSelectedLang)
+        }.onChange(of: model.myConfig.inputConfig.detectLanguage){ model.myConfig.updateSelectedLanguage()}
         .accessibilityIdentifier("DetectLanguageToggle")
         
         Toggle(isOn: $model.myConfig.inputConfig.matchFileNameType) {
             Text("Automatch filename-type")
-        }.onChange(of: model.myConfig.inputConfig.matchFileNameType, updateInputFileType)
+        }.onChange(of: model.myConfig.inputConfig.matchFileNameType){ _, newValue in
+            model.myConfig.updateInputFileType(newValue, fileContainerModel: model.fileContainerModel)}
         
-    }
-}
-
-extension MatchDetectToggleView{
-    
-    func updateSelectedLang(oldValue: Bool, newValue: Bool) {
-        guard newValue,
-              let detectedLang = FileIngestionWorkflow.detectLangInFilename(inputURL:model.fileContainerModel.localSandboxFileURL)
-        else { return }
-     
-        model.myConfig.parsingConfig.selectedLanguage = detectedLang
-    }
-    
-    func updateInputFileType(_ oldValue: Bool, _ newValue: Bool) {
-        guard newValue,
-              let detectedValue = model.fileContainerModel.localSandboxFileURL?.pathExtension,
-              let convertedExt = InputFileType(rawValue: detectedValue.replacingOccurrences(of: ".", with: ""))
-        else { return }
-
-        model.myConfig.inputConfig.inputFileType = convertedExt
     }
 }

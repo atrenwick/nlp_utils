@@ -34,27 +34,7 @@ struct ChooseInputFileExtractedView: View {
             allowedContentTypes: [.json, .plainText, .xml, .item],
             allowsMultipleSelection: false
         ) { result in
-                processImportAttempt(result: result)
-        }
-    }
-}
-
-extension ChooseInputFileExtractedView {
-    
-    func processImportAttempt(result: Result<[URL], any Error>){
-        switch result {
-            case .success(let urls):
-                guard let url = urls.first else { return }
-                let gotAccess = url.startAccessingSecurityScopedResource()
-                defer { if gotAccess { url.stopAccessingSecurityScopedResource() } }
-                do {
-                    let _ = try String(contentsOf: url, encoding: .utf8)
-                    // hand off to your pipeline here
-                } catch {
-                    print("Failed to read file: \(error)")
-                }
-            case .failure(let error):
-                print("Folder selection error: \(error.localizedDescription)")
+            model.myConfig.inputConfig.processImportAttempt(result: result)
         }
     }
 }

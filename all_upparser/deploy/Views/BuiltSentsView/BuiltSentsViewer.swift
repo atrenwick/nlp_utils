@@ -5,17 +5,22 @@
 //  Created by Adam on 28/11/2026.
 //
 import SwiftUI
-
+struct BuiltSentHolder: Identifiable, Hashable{
+    var id = UUID()
+    var tempToks: [TempToken]
+    
+}
 ///look at built sentences
 struct BuiltSentsViewerView: View {
     @Environment(AppModel.self) private var model
     @State var showClearAllButton: Bool = false
+
     var body: some View{
         @Bindable var model = model
         Form{
             ForEach($model.builtSents, id:\.self.id) { $sent in
                 NavigationLink(destination: TokenisationEditView()) {
-                    Text(sent.toShowString(tempToks: sent.tempToks))
+                    Text(sent.tempToks.toShowString())
                 }
                 .contentShape(Rectangle())
                 .swipeActions(edge: .trailing){
@@ -30,21 +35,15 @@ struct BuiltSentsViewerView: View {
         .toolbar{
             if model.builtSents.count > 0 {
                 ToolbarItem(placement: .topBarTrailing){
-                    Button{
-                        showClearAllButton = true
-                    } label: {
-                        Text("Clear all")
-                    }
+                    BuiltSentsViewerToolbarClearButtonView(showClearAllButton: $showClearAllButton)
                 }
             }
         }
         .confirmationDialog("Clear all" , isPresented: $showClearAllButton, titleVisibility: .visible){
-            Button("Clear all", role: .destructive){
-                model.builtSents = []
-            }
-            Button("Cancel", role: .cancel){ }
+            BuiltSentsViewerToolbarConfDialogButtonsView()
         } message: {
             Text("Clear all built sents")
         }
     }
 }
+

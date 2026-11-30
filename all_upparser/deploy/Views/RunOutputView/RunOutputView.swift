@@ -10,8 +10,7 @@ import SwiftUI
 struct RunOutputView: View {
     @Environment(AppModel.self) private var model
     @State var showImporter: Bool = false
-    @State var runsToCompare: [RunOutput] = []
-    @State var alertMessage: String?
+    
     var body: some View {
         @Bindable var model = model
         NavigationStack{
@@ -21,17 +20,13 @@ struct RunOutputView: View {
                 } else {
                     Form{
                         ForEach($model.allRunOutputs){$run in
-                            RunOutputSwipeButtonSectionView(
-                                run: $run,
-                                runsToCompare: $runsToCompare,
-                                alertMessage: $alertMessage
-                            )
+                            RunOutputSwipeButtonSectionView(run: $run)
                         }// end of for each
                     Section{
                         NavigationLink {
-                            TaggingComparisonView(runPair: runsToCompare)
+                            TaggingComparisonView(runPair: model.runsToCompare)
                         } label: {
-                            Text("Tagging comp view \(runsToCompare.count)")
+                            Text("Tagging comp view \(model.runsToCompare.count)")
                         }
                     }
                 }
@@ -49,28 +44,15 @@ struct RunOutputView: View {
             }
             .alert("Error !",
                    isPresented: Binding(
-                    get: {alertMessage != nil},
-                    set: {if !$0 {alertMessage = nil} } )
+                    get: { model.runComparisonAlertMessage != nil},
+                    set: {if !$0 {model.runComparisonAlertMessage = nil} } )
             ) { Button("OK", role: .cancel) { }
-            } message: { Text(alertMessage ?? "") }
+            } message: { Text(model.runComparisonAlertMessage ?? "") }
                 .sheet(isPresented: $showImporter) {
                     RunSelectorView { selectedURL in
-                        safelyProcessRunURL(selectedURL: selectedURL )
+                        model.safelyProcessRunURL(selectedURL: selectedURL )
                     }
                 }
         }
     }
-}
-
-extension RunOutputView {
-    func safelyProcessRunURL(selectedURL: URL){
-        do {
-            let data = try Data(contentsOf: selectedURL)
-            let loadedResult = try JSONDecoder().decode(RunOutput.self, from: data)
-            model.allRunOutputs.append(loadedResult)
-        } catch {
-            print("Failed to decode: \(error)")
-        }
-    }
-    
 }

@@ -73,7 +73,6 @@ struct ConsolidatedSentence: Identifiable, Codable{
     }
 }
 
-
 struct RunMetas: Identifiable, Codable {
     let id = UUID()
     let runID: String
@@ -135,7 +134,6 @@ struct RunFileWrapper: Decodable {
     let id: UUID
     let runMetas: RunMetas
 }
-
 
 struct RunSelectorHelper{
     let runMetas: RunMetas

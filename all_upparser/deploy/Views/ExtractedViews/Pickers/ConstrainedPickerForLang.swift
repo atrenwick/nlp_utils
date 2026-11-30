@@ -19,7 +19,7 @@ struct ConstrainedPickerForLangView: View{
         }
         .onChange(of: model.myConfig.parsingConfig.modelArchitecture) { updateLangAndTB() }
         .onChange(of: model.myConfig.parsingConfig.selectedLanguage) { updateSelectedModel() }
-        .onChange(of: model.myConfig.inputConfig.selectedInputFile){ updateSelectedLanguage() }
+        .onChange(of: model.myConfig.inputConfig.selectedInputFile){ model.myConfig.updateSelectedLanguage() }
     }
 }
 
@@ -28,15 +28,15 @@ extension ConstrainedPickerForLangView{
         ConfigurationRules.availableLanguages(for: model.myConfig.parsingConfig.modelArchitecture)
             .sorted {$0.rawValue < $1.rawValue}
     }
-    var archCondition: Bool {
+    var isSelectedArchValid: Bool {
         !model.myConfig.parsingConfig.selectedLanguage.availableArchs.contains(model.myConfig.parsingConfig.modelArchitecture)
     }
-    var tbCondition: Bool {
+    var isSelectedTBvalid: Bool {
         !model.myConfig.parsingConfig.selectedLanguage.availableTBs.contains(model.myConfig.parsingConfig.selectedTreebank)
     }
     
     func updateLangAndTB(){
-        if archCondition || tbCondition {
+        if isSelectedArchValid || isSelectedTBvalid {
             if let first = availableLanguages.first {
                 model.myConfig.parsingConfig.selectedLanguage = first
                 if let firstTB = model.myConfig.parsingConfig.selectedLanguage.availableTBs.first {

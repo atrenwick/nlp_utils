@@ -44,5 +44,4 @@ struct ExportSettingsDetailXMLView: View{
                 }
         }
     }
-    
 }
