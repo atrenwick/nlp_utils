@@ -52,6 +52,13 @@ extension Collection where Element == TempToken {
     }
 }
 
+extension Double {
+    func f0String() -> String {
+        String(format: "%.0f", self)
+    }
+}
+
+
 //MARK: string extensions
 
 extension String {
@@ -127,8 +134,23 @@ extension Sequence where Element == ConsolidatedToken{
     }
 }
 
+extension Collection where Element == TempToken {
+    func toHashableSent() -> HashableSentence? {
+        guard !isEmpty else {return nil }
+        return Array(self).makeHashableSentFromTestToks()
+    }
+    
+    func toShowString()-> AttributedString {
+        guard !isEmpty else {return "error1" }
+        if let hashableSent = self.makeHashableSentFromTestToks(){
+            return TokenisationWorkflow.markupTokenisationInSent(hashableSent: hashableSent)
+        } else { return "error2" }
+    }
+}
+
 extension URL {
     var normalizedDir: URL {
         standardizedFileURL.resolvingSymlinksInPath()
     }
 }
+

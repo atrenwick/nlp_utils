@@ -16,5 +16,4 @@ struct ImportFileButtonLabelView: View{
             Image(systemName: "arrow.triangle.2.circlepath")
         }
     }
-    
 }

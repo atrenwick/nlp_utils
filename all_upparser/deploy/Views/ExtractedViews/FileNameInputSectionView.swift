@@ -35,14 +35,3 @@ struct FileNameInputSectionView: View {
     }
 }
 
-extension FileNameInputSectionView{
-    func getFullURL(in folderURL: URL) -> URL {
-        @Bindable var model = model
-        // 1. Fallback to a default name if user left it blank
-        let cleanName = model.myConfig.exportConfig.fileName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let finalName = cleanName.isEmpty ? "Untitled" : cleanName
-        return folderURL
-            .appendingPathComponent(finalName)
-            .appendingPathExtension("json")
-    }
-}

@@ -553,7 +553,7 @@ enum SentencizationWorkflow{
             )
         case .manual:
             let myBuiltSents = myConfig.inputData.builtSents
-            allSentences = myBuiltSents.compactMap {$0.toHashableSent(tempToks: $0.tempToks) }
+                allSentences = myBuiltSents.compactMap {$0.tempToks.toHashableSent()}
             
         case .xml:
             // resentencise internally in this function if set
@@ -1154,7 +1154,6 @@ enum WritingWorkflow{
                 if myConfig.parsingConfig.verbosity.rawValue > 1 {print (exportStatusMessage) }
             }
         } catch {
-            
             exportStatusMessage = "Export failed: \(error.localizedDescription)"
             if myConfig.parsingConfig.verbosity.rawValue > 1{
                 print("return 690: \(exportStatusMessage)")
@@ -1398,5 +1397,16 @@ func getNLTags(text: String) -> NLParseResults{
 //        return normalizedText
 //    } catch {
 //        return PipelineError.LoadingError.fileLoadError.localizedDescription
+//    }
+//} extension + func notCalled
+//extension FileNameInputSectionView{
+//    func getFullURL(in folderURL: URL) -> URL {
+//        @Bindable var model = model
+//        // 1. Fallback to a default name if user left it blank
+//        let cleanName = model.myConfig.exportConfig.fileName.trimmingCharacters(in: .whitespacesAndNewlines)
+//        let finalName = cleanName.isEmpty ? "Untitled" : cleanName
+//        return folderURL
+//            .appendingPathComponent(finalName)
+//            .appendingPathExtension("json")
 //    }
 //}

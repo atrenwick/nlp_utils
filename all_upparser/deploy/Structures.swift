@@ -14,22 +14,7 @@ struct AdditionalExportParams{
     let includeConllSentText: Bool
 }
 
-struct BuiltSentHolder: Identifiable, Hashable{
-    var id = UUID()
-    var tempToks: [TempToken]
-    
-    func toHashableSent(tempToks: [TempToken]) -> HashableSentence? {
-        guard tempToks.count > 0 else {return nil }
-        return tempToks.makeHashableSentFromTestToks()
-    }
-    
-    func toShowString(tempToks: [TempToken])-> AttributedString {
-        guard tempToks.count > 0 else {return "error1" }
-        if let hashableSent = tempToks.makeHashableSentFromTestToks(){
-            return TokenisationWorkflow.markupTokenisationInSent(hashableSent: hashableSent)
-        } else { return "error2" }
-    }
-}
+
 
 struct ConfigurationRules {
     // Define which languages are available per architecture
@@ -347,6 +332,11 @@ struct Sentence: Identifiable, Codable {
         flushSentence() // in case the input didn't end with a trailing .blank
         return result
     }
+}
+
+struct ProgressBarRateData{
+    let eta: String
+    let rate: String
 }
 
 

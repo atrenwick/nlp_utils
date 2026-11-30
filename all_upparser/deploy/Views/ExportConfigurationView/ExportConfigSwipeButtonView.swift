@@ -25,8 +25,5 @@ struct ExportConfigSwipeButtonView: View & ExportHelper {
                 }
             }
             }
-
         }
-    
-
 }

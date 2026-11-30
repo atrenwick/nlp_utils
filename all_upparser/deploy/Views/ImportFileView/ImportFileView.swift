@@ -33,10 +33,10 @@ struct ImportFileViewSection: View {
                 allowedContentTypes: [.item],//inputFileType.utType, // Accepts any file type
                 allowsMultipleSelection: false
             ) { result in
-                processImportRequest(result: result)
+                myConfig.processImportRequest(fileContainerModel: fileContainerModel, result: result)
             }
         }.onChange(of: myConfig.inputConfig.selectedInputFile){
-            updateSelectedLanguage()
+            myConfig.updateSelectedLanguage()
         }
     }
 }
@@ -47,48 +47,3 @@ struct ImportFileViewSection: View {
     fileContainerModel.localSandboxFileURL = URL(fileURLWithPath: "/tmp/sample.xml") // for this to work, need to add return ; if this is deactivated, remove return from next line
     return ImportFileViewSection(fileContainerModel: fileContainerModel, myConfig: $myConfig)
 }
-
-
-
-extension ImportFileViewSection{
-    func updateSelectedLanguage(){
-        if myConfig.inputConfig.detectLanguage {
-            if let detectedLang = FileIngestionWorkflow.detectLangInFilename(inputURL:myConfig.inputConfig.selectedInputFile){
-                myConfig.parsingConfig.selectedLanguage = detectedLang
-            }
-        }
-    }
-    
-    func processImportRequest(result: Result<[URL], any Error>){
-        switch result {
-        case .success(let urls):
-            guard let externalURL = urls.first else { return }
-            
-            // 1. Gain temporary sandbox access to external file
-            let gotAccess = externalURL.startAccessingSecurityScopedResource()
-            defer {
-                if gotAccess { externalURL.stopAccessingSecurityScopedResource() }
-            }
-            
-            do {
-                let localURL = try SandboxImporter.importToSandbox(from: externalURL)
-                // set LOCAL sandbox URL to var in the observable class instance so everyone can see it
-                fileContainerModel.localSandboxFileURL = localURL
-                myConfig.inputConfig.selectedInputFile = localURL
-                myConfig.inputConfig.displayName = localURL.lastPathComponent
-                if myConfig.inputConfig.matchFileNameType {
-                    let currentExtension = localURL.pathExtension
-                    if let success = InputFileType(rawValue: currentExtension){
-                        myConfig.inputConfig.inputFileType = success
-                    }
-                }
-                print("Successfully ingested file to sandbox: \(localURL.path)")
-            } catch {
-                print("Failed to import file to sandbox: \(error)")
-            }
-        case .failure(let error):
-            print("File picker error: \(error.localizedDescription)")
-        }
-    }
-}
-

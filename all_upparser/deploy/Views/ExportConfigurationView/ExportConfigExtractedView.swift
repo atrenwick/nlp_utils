@@ -19,7 +19,9 @@ struct ExportConfigExtractedView: View & ExportHelper {
             ExportTypePickerView()
             FileNameInputSectionView()
             ChooseOutputDestinationView(isSelectingFolder: $isSelectingFolder)
-            NavigationLink(xmlSettingDisplayText){ ExportSettingsDetailView() }
+            NavigationLink(
+                model.myConfig.exportConfig.selectedExportFormat.xmlSettingDisplayText
+            ){ ExportSettingsDetailView() }
         }
         /// Folder Selection System Sheet
         .fileImporter(
@@ -35,37 +37,6 @@ struct ExportConfigExtractedView: View & ExportHelper {
 //    @Previewable @State var myConfig: TaggerConfig = TaggerConfig()
 //    ExportConfigViewSection(myConfig: $myConfig)
 //}
-
-
-extension ExportConfigExtractedView{
-    func processFolderChange(result : Result<[URL], any Error>){
-        switch result {
-        case .success(let urls):
-            if let url = urls.first {
-                // Gain security access to folder
-                if url.startAccessingSecurityScopedResource() {
-                    model.myConfig.exportConfig.targetFolderURL = url
-                }
-            }
-        case .failure(let error):
-            print("Folder selection error: \(error.localizedDescription)")
-        }
-    }
-    
-    var xmlSettingDisplayText: String{
-        switch model.myConfig.exportConfig.selectedExportFormat {
-        case .xml:
-            return "XML Settings"
-        case .xmlConll:
-            return "XML-CoNLL settings"
-        case .conll, .conllTxt, .conllTidy:
-            return "CoNLL settings"
-        }
-    }
-}
-
-
-
 
 protocol ExportHelper {
     // since model == class, get gets the reference, so we can read ; and since we have a class, mutating changes what's stored at the referenced address rather than the model
@@ -84,5 +55,17 @@ extension ExportHelper {
                 model.myConfig.exportConfig.targetFolderURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         }
     }
-    
+    func processFolderChange(result : Result<[URL], any Error>){
+        switch result {
+        case .success(let urls):
+            if let url = urls.first {
+                // Gain security access to folder
+                if url.startAccessingSecurityScopedResource() {
+                    model.myConfig.exportConfig.targetFolderURL = url
+                }
+            }
+        case .failure(let error):
+            print("Folder selection error: \(error.localizedDescription)")
+        }
+    }
 }

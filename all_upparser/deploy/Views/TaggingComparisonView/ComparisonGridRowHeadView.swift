@@ -11,7 +11,6 @@ struct ComparisonGridRowHead: View{
     var body: some View{
         Text("TokID").bold()
         Text("Form").bold()
-
         ForEach(selectedGridOption.colHeaderValues, id: \.self) { Text($0).bold() }
     }
 }
