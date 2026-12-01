@@ -9,9 +9,13 @@ internal import UniformTypeIdentifiers
 
 ///choose where to export files
 struct ExportConfigExtractedView: View & ExportHelper {
+    
     @Environment(AppModel.self) internal var model
     @State private var isSelectingFolder: Bool = false
     @State private var isProcessing: Bool = false
+    @State var hasAppeared: Bool = true
+    @State var fileToView: URL?
+    @State var alertMessage: String?
 
     var body: some View {
         @Bindable var model = model
@@ -38,34 +42,3 @@ struct ExportConfigExtractedView: View & ExportHelper {
 //    ExportConfigViewSection(myConfig: $myConfig)
 //}
 
-protocol ExportHelper {
-    // since model == class, get gets the reference, so we can read ; and since we have a class, mutating changes what's stored at the referenced address rather than the model
-    // if model were a struct, we could still get, but mutate would change the value in the struct, and would fail, as get can't rebind to a different object
-    var model: AppModel { get }
-    }
-
-extension ExportHelper {
-    
-    /// Re-assign default bookmark URL back to the config instance to reset dir
-    func setOutputDirTo(_ dir: ResetDirOption) {
-        switch dir {
-            case .defaultvalue:
-                model.myConfig.exportConfig.targetFolderURL = PipelineServices.ExporterService.resolveDefaultBookmark()
-            case .sandbox:
-                model.myConfig.exportConfig.targetFolderURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        }
-    }
-    func processFolderChange(result : Result<[URL], any Error>){
-        switch result {
-        case .success(let urls):
-            if let url = urls.first {
-                // Gain security access to folder
-                if url.startAccessingSecurityScopedResource() {
-                    model.myConfig.exportConfig.targetFolderURL = url
-                }
-            }
-        case .failure(let error):
-            print("Folder selection error: \(error.localizedDescription)")
-        }
-    }
-}

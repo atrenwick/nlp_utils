@@ -4,8 +4,6 @@
 //
 //  Created by Adam on 30/11/2026.
 //
-
-
 import SwiftUI
 struct BuiltSentsViewerToolbarConfDialogButtonsView: View{
     @Environment(AppModel.self) private var model

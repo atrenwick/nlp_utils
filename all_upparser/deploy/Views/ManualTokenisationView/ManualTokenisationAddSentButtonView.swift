@@ -7,12 +7,12 @@
 
 import SwiftUI
 
-struct ManualTokenisationAddSentButtonView: View {
+struct ManualTokenisationAddSentButtonView: View,AnimationHelper {
     let addSysName: String
     let successSymbolSysName: String
     let action: () async throws -> Void
-    @State private var succeeded = false
-    @State private var bounceCount = 0
+    @State var succeeded = false
+    @State var bounceCount = 0
 
     var body: some View {
         Button {
@@ -33,12 +33,4 @@ struct ManualTokenisationAddSentButtonView: View {
         }
         .sensoryFeedback(.success, trigger: bounceCount)
     }
-
-}
-extension ManualTokenisationAddSentButtonView{
-    private func flashSuccess() {
-        withAnimation(.spring(duration: 0.3)) { succeeded = true }
-        bounceCount += 1
-    }
-
 }

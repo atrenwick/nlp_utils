@@ -82,5 +82,4 @@ struct QuickLookPreview: UIViewControllerRepresentable {
             url as NSURL
         }
     }
-    
 }

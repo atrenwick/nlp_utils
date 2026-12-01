@@ -14,8 +14,6 @@ struct AdditionalExportParams{
     let includeConllSentText: Bool
 }
 
-
-
 struct ConfigurationRules {
     // Define which languages are available per architecture
     static func availableLanguages(for architecture: ModelArchitecture) -> [Language] {
@@ -187,8 +185,6 @@ struct RegexLangPatternToLangMap: Identifiable{
     }
 }
 
-
-
 struct Sentence: Identifiable, Codable {
     var id = UUID()
     let sentID: String
@@ -339,7 +335,6 @@ struct ProgressBarRateData{
     let rate: String
 }
 
-
 // struct for manually tokenised, modified inputs, before conversion to Token
 struct TempToken: Identifiable, Hashable {
     var id = UUID()
@@ -401,5 +396,3 @@ struct XMLConllElement {
     let id: String  // send_id extracted with xmlparsing
     let blob: String // content of s.text == conll lines with sent id line added in by parser
 }
-
-

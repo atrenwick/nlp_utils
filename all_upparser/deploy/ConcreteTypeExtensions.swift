@@ -9,7 +9,6 @@ import Foundation
 import SwiftUI
 internal import UniformTypeIdentifiers
 
-
 extension Binding where Value == String? {
     func stringBinding() -> Binding<String> {
         Binding<String>(
@@ -31,7 +30,6 @@ extension Binding where Value == Int? {
         )
     }
 }
-
 
 /// use collection as need to get .Count
 extension Collection where Element == TempToken {
@@ -58,13 +56,13 @@ extension Double {
     }
 }
 
-
 //MARK: string extensions
 
 extension String {
     var isLower: Bool {
         self == self.lowercased() && self != self.uppercased()
     }
+
     var sanitizedNumberString: String {
         let cleaned = self.filter { $0.isNumber }
         return cleaned.isEmpty ? "0" : cleaned
@@ -78,6 +76,7 @@ extension String {
         let trimmed = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? "Export_Output" : trimmed
     }
+
     var xmlEscaped: String {
         var result = self
         result = result.replacingOccurrences(of: "&", with: "&amp;")   // must be first
@@ -105,7 +104,6 @@ extension Sequence where Element == Sentence {
     func generateTokCount() -> String {
         String(self.reduce(0) {$0 + $1.tokCount})
     }
-    
     func generateXMLsentences() -> String{
         return self.map { $0.makeXMLsent(exportFormat: .xml, includeConllSentText: false)} .joined(separator: "\n")
     }
@@ -120,7 +118,6 @@ extension Sequence where Element == Token {
         return self.map { $0.conllRaw }.joined(separator: "\n")
     }
 }
-
 
 extension Sequence where Element == ConsolidatedAnnotationData{
     func makeXMLchunk() -> String{
@@ -153,4 +150,3 @@ extension URL {
         standardizedFileURL.resolvingSymlinksInPath()
     }
 }
-

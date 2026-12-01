@@ -34,6 +34,11 @@ class AppModel {
     @ObservationIgnored
     let pipelineCache = PipelineCache()
     
+    
+    var unreadCount: Int {
+        allRunOutputs.reduce(0) { $1.runMetas.unread ? $0 + 1 : $0 }
+    }
+
     // is there a previous run
     var previousRun: [RunOutput] {
         if allRunOutputs.count == 0 {
@@ -82,10 +87,25 @@ class AppModel {
     /// func to take an already evaluated runID and then do a delete on it, to avoid simultaneous access attempts from getID and deleteItem
     func deleteRun(runID: String){ allRunOutputs.removeAll {$0.runID == runID} }
 
+    
     func makeRunLabel(run: RunOutput, num: Int) -> String{
          "Run \(num + 1): \(run.runMetas.sourceFileName) | \(run.runMetas.lang) | \(run.runMetas.safeHeaderAttribs.modelArchitecture) | \(run.runMetas.treebank) | \(run.runMetas.exportFormat)"
     }
 
+    func processSentsFromPipeline(sentResult: OnSentResult)   {
+        switch sentResult.resultType {
+            case .success:
+                print("successful parse, adding to model.myconfig.outputdata.outsents")
+                myConfig.outputData.outSents.append(
+                    PostPipelineWorkflow.postprocessSentence(sentence: sentResult.sentence, parsedTokens: sentResult.decoded)
+                )
+            default:
+                myConfig.outputData.outErrors.append(PostPipelineWorkflow.postprocessErrorSent(sentResult: sentResult))
+                print("error handled")
+        }
+        if myConfig.parsingConfig.verbosity.rawValue > 1 { print("awaitng mainactor line 237") }
+    }
+    
     func insertTempToken(_ position: InsertPosition, relativeTo id: UUID){
         guard let index = toks.firstIndex(where: { $0.id == id }) else { return }
         let newItem = TempToken(form: "")
@@ -301,58 +321,49 @@ class AppModel {
         return (toksInCurrentSent: toksInCurrentSent, currentSentID: currentSentID)
     }
     
-    static func makeSentDictionary(runs: [RunOutput], safeHeaderAttribs: XmlHeaderAttribs,processingStatus: ProcessingStatus )-> String {
-    var currentSentID: String = ""
-    var toksInCurrentSent: Dictionary<String,ConsolidatedToken> = [:]
-    var sentToTokDict: Dictionary<String,[String:ConsolidatedToken]> = [:]
-    for run in runs{
-        let runDesc = [run.runMetas.safeHeaderAttribs.modelArchitecture, run.runMetas.lang, run.runMetas.treebank].joined(separator: "_")
-        for sent in run.runData.sents{
-            (toksInCurrentSent, currentSentID) = OutputFunctions.processOneSentence(sentToTokDict: sentToTokDict, sent: sent, runDesc: runDesc)
-              sentToTokDict[currentSentID] = toksInCurrentSent
-        }
-    }
-    var myStringDump: [String] = []
-    var sentNum: Int = 0
-    var tokNum: Int = 0
-    for key in sentToTokDict.keys{
-        sentNum += 1
-        myStringDump.append("<s id = \"\(key.xmlEscaped)\" num=\"\(sentNum)\">\n")
-        let blob = sentToTokDict[key]!
-        let str = blob.values
-            .sorted {$0.tokid < $1.tokid}
-            .map { $0.asXML}
-            .joined(separator: "\n")
-        myStringDump.append(str)
-        myStringDump.append("\n</s>\n\n")
-        tokNum += blob.values.count
-    }
-    
-    let xmlHeader = XMLMakingWorkflow.makeSentDictionaryHeader(
-        sentNum: sentNum,
-        tokNum: tokNum,
-        safeHeaderAttribs: safeHeaderAttribs,
-        processingStatus: processingStatus
-    )
-    
-    let xmlFooter = """
+        static func makeSentDictionary(runs: [RunOutput], safeHeaderAttribs: XmlHeaderAttribs,processingStatus: ProcessingStatus )-> String {
+            var currentSentID: String = ""
+            var toksInCurrentSent: Dictionary<String,ConsolidatedToken> = [:]
+            var sentToTokDict: Dictionary<String,[String:ConsolidatedToken]> = [:]
+            for run in runs{
+                let runDesc = [run.runMetas.safeHeaderAttribs.modelArchitecture, run.runMetas.lang, run.runMetas.treebank].joined(separator: "_")
+                for sent in run.runData.sents{
+                    (toksInCurrentSent, currentSentID) = OutputFunctions.processOneSentence(sentToTokDict: sentToTokDict, sent: sent, runDesc: runDesc)
+                    sentToTokDict[currentSentID] = toksInCurrentSent
+                }
+            }
+            var myStringDump: [String] = []
+            var sentNum: Int = 0
+            var tokNum: Int = 0
+            for key in sentToTokDict.keys{
+                sentNum += 1
+                myStringDump.append("<s id = \"\(key.xmlEscaped)\" num=\"\(sentNum)\">\n")
+                let blob = sentToTokDict[key]!
+                let str = blob.values
+                    .sorted {$0.tokid < $1.tokid}
+                    .map { $0.asXML}
+                    .joined(separator: "\n")
+                myStringDump.append(str)
+                myStringDump.append("\n</s>\n\n")
+                tokNum += blob.values.count
+            }
+            
+            let xmlHeader = XMLMakingWorkflow.makeSentDictionaryHeader(
+                sentNum: sentNum,
+                tokNum: tokNum,
+                safeHeaderAttribs: safeHeaderAttribs,
+                processingStatus: processingStatus
+            )
+            let xmlFooter = """
     </p>
     </body>
     </text>
     </TEI.2>
     """
-    let outputString = [xmlHeader, myStringDump.joined(separator: "\n"), xmlFooter].joined(separator: "\n")
-    return outputString
-}
-    
+            let outputString = [xmlHeader, myStringDump.joined(separator: "\n"), xmlFooter].joined(separator: "\n")
+            return outputString
+        }
     }
-    
-    
-    
-    
-    
-    
-    
 }
 
 /// cache object to hold the currently loaded pipeline and allow verification of change
@@ -388,4 +399,3 @@ class SourceFileContainerModel {
     var localSandboxFileURL: URL?
     var selectedFileName: String { localSandboxFileURL?.lastPathComponent ?? "No file selected" }
 }
-

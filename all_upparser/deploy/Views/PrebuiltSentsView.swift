@@ -19,11 +19,9 @@ struct PrebuiltSentsView: View {
                     Spacer()
                     ManualTokenisationAddSentButtonView(addSysName: "plus.circle", successSymbolSysName: "checkmark.circle.fill"){
                         newSentence = testSentence
-                        
                     }
                 }
             }
-            
         }
     }
 }

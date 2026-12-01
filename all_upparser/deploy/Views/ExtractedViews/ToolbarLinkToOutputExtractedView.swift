@@ -8,7 +8,7 @@ import SwiftUI
 
 /// Navigation link + image to RunOutput view
 struct ToolbarLinkToOutputExtractedView: View {
-    var unreadCount: Int = 0
+    var unreadCount: Int = 0 // not used any more as have tab bar :: // unreadCount now var on top level model
     var body: some View{
         
         NavigationLink{

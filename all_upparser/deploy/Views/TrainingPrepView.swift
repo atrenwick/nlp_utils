@@ -4,10 +4,8 @@
 //
 //  Created by Adam on 21/11/2026.
 //
-
 import SwiftUI
 import Foundation
-
 
 struct TrainingPrepView: View{
     @State private var coordinator = TrainingCoordinator()
@@ -35,7 +33,6 @@ struct TrainingPrepView: View{
     @State var selectedTrainingElement: ElementToTrain = ElementToTrain.taggerparser
     @State var testtrainparams: TrainingParams = TrainingParams()
     @State var selectedCommandType: CommandType = CommandType.train
-    
     
     var body: some View{
         Form{
@@ -150,9 +147,7 @@ extension TrainingPrepView{
             default : return [ElementToTrain.taggerparser, ElementToTrain.tokenizer]
         }
     }
-
 }
-
 
 @Observable
 class TrainingCoordinator {
@@ -321,5 +316,3 @@ class TrainingParams {
         self.rnnLemDataFolder = rnnLemDataFolder
     }
 }
-
-

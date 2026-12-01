@@ -8,6 +8,11 @@ import SwiftUI
 
 struct ExportConfigSwipeButtonView: View & ExportHelper {
     @Environment(AppModel.self) internal var model
+    
+    @State var alertMessage: String?
+    @State var hasAppeared: Bool = true
+    @State var fileToView: URL?
+    
     let generator: UIImpactFeedbackGenerator
     var body: some View {
         HStack{
@@ -24,6 +29,6 @@ struct ExportConfigSwipeButtonView: View & ExportHelper {
                     .tint(button.color)
                 }
             }
-            }
         }
+    }
 }
