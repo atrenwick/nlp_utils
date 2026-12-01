@@ -52,8 +52,6 @@ struct TaggerConfig{
                     print("Folder selection error: \(error.localizedDescription)")
             }
         }
-        
-        
     }
     
     struct ParsingConfig{
@@ -108,7 +106,6 @@ struct TaggerConfig{
             maxWords: Int? = nil,
             verbosity: Verbosity? = nil
         ){
-            
             self.key = "XXX-XXX-XXX"
             self.parsingType = .single
             self.pipelineRequests = []
@@ -138,6 +135,50 @@ struct TaggerConfig{
         func makePipeKeyOld() -> String {
             [modelArchitecture.keyChunk, selectedLanguage.keyChunk, selectedTreebank.keyChunk]
                 .joined(separator: "-")
+        }
+        func isStepActive(_ step: PipelineStep) -> Bool {
+            let maxStep = maxPipelineStep
+            if maxStep >= step { return true }
+            return false
+        }
+        func describePipeline(pipepline: PipelineHelper) -> PipelineDesc{
+            var llm: String
+            var tok: String
+            switch modelArchitecture{
+                case .rnn:
+                    tok = "Manual"
+                    llm = "NA"
+                case .camembert:
+                    tok = "SPiece"
+                    llm = "CamemBERT"
+                case .camembertav2:
+                    tok = "WPiece"
+                    llm = "CamemBERTv2"
+                case .roberta:
+                    tok = "SPiece"
+                    llm = "XLM-roBERTa"
+                case .cnnBiLSTM:
+                    tok = "Manual"
+                    llm = "---"
+                case .distilbert:
+                    tok = "WPiece"
+                    llm = "DistilBERT"
+            }
+            
+            return PipelineDesc(tb: selectedTreebank.shortTidy,
+                                lang: selectedLanguage.displayName,
+                                tok: tok,
+                                llm: llm
+            )
+        }
+
+        mutating func setStep(_ step: PipelineStep, isOn: Bool) {
+            if isOn {
+                maxPipelineStep = step
+            } else {
+                maxPipelineStep =
+                PipelineStep(rawValue: step.rawValue - 1) ?? .step2
+            }
         }
     }
     
@@ -232,7 +273,33 @@ struct TaggerConfig{
             self.processingStatus = ProcessingStatus.notstarted
         }
 
+        mutating func handlePipelineErrorAlerts(error: Error){
+            print(type(of: error))
+            switch error {
+                case let tokPieceError as PipelineError.TokPieceError:
+                    alertMessage = tokPieceError.errorDescription ?? "Unknown TokPieceError "
+                case let sentencePieceTokenizerError as PipelineError.SentencePieceTokenizerError:
+                    alertMessage = sentencePieceTokenizerError.errorDescription ?? "Unknown SentencePieceTokenizerError"
+                case let configurationError as PipelineError.ConfigurationError:
+                    alertMessage = configurationError.errorDescription ?? "Unknown ConfigurationError"
+                case let loadingError as PipelineError.LoadingError:
+                    alertMessage = loadingError.errorDescription ?? "Unknown LoadingError"
+                case let ingestionError as PipelineError.IngestionError:
+                    alertMessage = ingestionError.errorDescription ?? "Unknown IngestionError"
+                case let processingError as PipelineError.ProcessingError:
+                    alertMessage = processingError.errorDescription ?? "Unknown ProcessingError"
+                case let exportError as PipelineError.ExportError:
+                    alertMessage = exportError.errorDescription ?? "Unknown ExportError"
+                case let genericError as PipelineError.GenericError:
+                    alertMessage = genericError.errorDescription ?? "Unknown GenericError"
+                case let nsError as NSError where nsError.domain == XMLParser.errorDomain:
+                    alertMessage = "XML Parsing error : No valid XML to parse"
+                default:
+                    alertMessage = error.localizedDescription
+            }
+        }
     }
+    
     // sentences ::
     struct InputData{
         var allSentences: [HashableSentence]
@@ -348,37 +415,36 @@ struct TaggerConfig{
                 parsingConfig.selectedLanguage = detectedLang
             }
         }
-
     }
     mutating func processImportRequest(fileContainerModel: SourceFileContainerModel, result: Result<[URL], any Error>){
         switch result {
-        case .success(let urls):
-            guard let externalURL = urls.first else { return }
-            
-            // 1. Gain temporary sandbox access to external file
-            let gotAccess = externalURL.startAccessingSecurityScopedResource()
-            defer {
-                if gotAccess { externalURL.stopAccessingSecurityScopedResource() }
-            }
-            
-            do {
-                let localURL = try SandboxImporter.importToSandbox(from: externalURL)
-                // set LOCAL sandbox URL to var in the observable class instance so everyone can see it
-                fileContainerModel.localSandboxFileURL = localURL
-                inputConfig.selectedInputFile = localURL
-                inputConfig.displayName = localURL.lastPathComponent
-                if inputConfig.matchFileNameType {
-                    let currentExtension = localURL.pathExtension
-                    if let success = InputFileType(rawValue: currentExtension){
-                        inputConfig.inputFileType = success
-                    }
+            case .success(let urls):
+                guard let externalURL = urls.first else { return }
+                
+                // 1. Gain temporary sandbox access to external file
+                let gotAccess = externalURL.startAccessingSecurityScopedResource()
+                defer {
+                    if gotAccess { externalURL.stopAccessingSecurityScopedResource() }
                 }
-                print("Successfully ingested file to sandbox: \(localURL.path)")
-            } catch {
-                print("Failed to import file to sandbox: \(error)")
-            }
-        case .failure(let error):
-            print("File picker error: \(error.localizedDescription)")
+                
+                do {
+                    let localURL = try SandboxImporter.importToSandbox(from: externalURL)
+                    // set LOCAL sandbox URL to var in the observable class instance so everyone can see it
+                    fileContainerModel.localSandboxFileURL = localURL
+                    inputConfig.selectedInputFile = localURL
+                    inputConfig.displayName = localURL.lastPathComponent
+                    if inputConfig.matchFileNameType {
+                        let currentExtension = localURL.pathExtension
+                        if let success = InputFileType(rawValue: currentExtension){
+                            inputConfig.inputFileType = success
+                        }
+                    }
+                    print("Successfully ingested file to sandbox: \(localURL.path)")
+                } catch {
+                    print("Failed to import file to sandbox: \(error)")
+                }
+            case .failure(let error):
+                print("File picker error: \(error.localizedDescription)")
         }
     }
     
@@ -404,7 +470,6 @@ struct TaggerConfig{
         inputConfig.inputFileType = convertedExt
     }
     
-
     mutating func addCurrentConfig(){
         let newRequest = PipelineBuildRequest(
             languageCode: parsingConfig.selectedLanguage,
@@ -413,7 +478,7 @@ struct TaggerConfig{
         )
         parsingConfig.pipelineRequests.append(newRequest)
     }
-
+    
     var safePercent: String {
         let overallTotal = progressConfig.totalCount * parsingConfig.pipelineRequests.count
         if overallTotal == progressConfig.processedCount {
@@ -423,7 +488,7 @@ struct TaggerConfig{
             return String(format: "%.1f", tidyPercent)
         }
     }
-
+    
     var speedInfo: ProgressBarRateData {
         var etaInternal = ""
         var rateInternal = ""
@@ -435,5 +500,9 @@ struct TaggerConfig{
             rateInternal = String(format: "%.1fit/s", rate, )
         }
         return ProgressBarRateData(eta: etaInternal, rate: rateInternal)
+    }
+    
+    func makePipeKey() -> String {
+        return [parsingConfig.modelArchitecture.keyChunk, parsingConfig.selectedLanguage.keyChunk, parsingConfig.selectedTreebank.keyChunk].joined(separator: "-")
     }
 }

@@ -31,28 +31,8 @@ Virgil Ivan "Gus" Grissom (April 3, 1926 - January 27, 1967) was one of the seve
                     Text(lang.rawValue)
                 }
             }
-
-
-
-
             HStack{
                 Spacer()
-//        Button {
-//
-//            var intermedSents: [Substring] = []
-//
-//            
-//            for topchunk in inputString.split(separator: #"\n\n"#){
-//                for schunk in topchunk.split(separator: #"\n"#){
-//                    foundSentsSstr.append(schunk.replacing(#"\. "#, with: #"\.<EOS>"#))
-//                }
-//            }
-//
-//            
-//            for isent in intermedSents{
-//                foundSentsSstr.append(contentsOf: isent.split(separator: #"\n"#))
-//            }
-//        } label: { Text("Run double") }
         .buttonStyle(.borderedProminent).tint(.blue)
         Button {
             print(selectedLanguage.rawValue)

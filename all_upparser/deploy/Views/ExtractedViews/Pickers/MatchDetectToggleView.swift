@@ -17,11 +17,10 @@ struct MatchDetectToggleView: View{
             Text("Autodetect Language")
         }.onChange(of: model.myConfig.inputConfig.detectLanguage){ model.myConfig.updateSelectedLanguage()}
         .accessibilityIdentifier("DetectLanguageToggle")
-        
+
         Toggle(isOn: $model.myConfig.inputConfig.matchFileNameType) {
             Text("Automatch filename-type")
         }.onChange(of: model.myConfig.inputConfig.matchFileNameType){ _, newValue in
             model.myConfig.updateInputFileType(newValue, fileContainerModel: model.fileContainerModel)}
-        
     }
 }

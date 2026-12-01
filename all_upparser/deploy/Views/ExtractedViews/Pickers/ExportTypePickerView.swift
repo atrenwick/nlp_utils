@@ -17,6 +17,5 @@ struct ExportTypePickerView: View {
                 Text(formatOption.rawValue)
             }
         }
-        
     }
 }

@@ -8,8 +8,8 @@ import SwiftUI
 
 
 /// Customised picker for treebanks based on selected language, with fallbacks, default
-struct ConstrainedPickerForTBView: View{
-    @Environment(AppModel.self) private var model
+struct ConstrainedPickerForTBView: View, CustomPickerHelper{
+    @Environment(AppModel.self) var model
 
     var body: some View{
         @Bindable var model = model
@@ -21,26 +21,4 @@ struct ConstrainedPickerForTBView: View{
         }
         .onChange(of: model.myConfig.parsingConfig.selectedLanguage) { updateSelectedTB() }
     }
-}
-
-extension ConstrainedPickerForTBView{
-    
-    var availableTreebanks: [Language.Treebank] {
-        ConfigurationRules.availableTreebanks(
-            for: model.myConfig.parsingConfig.modelArchitecture,
-            language: model.myConfig.parsingConfig.selectedLanguage
-        )
-    }
-    
-    var isSelectedTBavailable: Bool {
-        !model.myConfig.parsingConfig.selectedLanguage.availableTBs.contains(model.myConfig.parsingConfig.selectedTreebank)
-    }
-    
-    func updateSelectedTB() {
-        if isSelectedTBavailable, let first = model.myConfig.parsingConfig.selectedLanguage.availableTBs.first {
-            model.myConfig.parsingConfig.selectedTreebank = first
-        }
-    }
-    
-    
 }

@@ -4,7 +4,6 @@
 //
 //  Created by Adam on 11/11/2026.
 //
-
 import SwiftUI
 
 struct MultiParseConfigurationView: View {
@@ -45,7 +44,6 @@ struct MultiParseConfigurationView: View {
             }.navigationTitle("Multiparse mode")
         }
     }
-    
 }
 
 #Preview {

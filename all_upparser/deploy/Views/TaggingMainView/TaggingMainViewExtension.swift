@@ -8,37 +8,12 @@ import SwiftUI
 
 extension TaggingMainView{
     // MARK: calculated properties
-    var unreadCount: Int {
-        model.allRunOutputs.reduce(0) { $1.runMetas.unread ? $0 + 1 : $0 }
-    }
     
     var bigButtonColor: Color {
         if model.pipelineCache.isLive{
             return buttonColor1
         } else {
             return buttonColor2
-        }
-    }
-    
-    var previousRun: [RunOutput] {
-        if model.allRunOutputs.count == 0 {
-            return []
-        } else if model.allRunOutputs.count == 1 {
-            return model.allRunOutputs
-        } else {
-            let sorted = model.allRunOutputs.sorted {$0.runMetas.safeHeaderAttribs.taggingDate < $1.runMetas.safeHeaderAttribs.taggingDate}
-            if let mostRecent = sorted.last{
-                return [mostRecent]
-            } else {
-                return []
-            }
-        }
-    }
-    var previousResumable: Bool{
-        if previousRun.count >= 1  && previousRun[0].runMetas.processingStatus.interruptRequested == "True" {
-            return true
-        } else {
-            return false
         }
     }
     
@@ -94,19 +69,7 @@ extension TaggingMainView{
         }
     }
     
-    func processSentsFromPipeline(sentResult: OnSentResult)   {
-        switch sentResult.resultType {
-            case .success:
-                print("successful parse, adding to model.myconfig.outputdata.outsents")
-                model.myConfig.outputData.outSents.append(
-                    PostPipelineWorkflow.postprocessSentence(sentence: sentResult.sentence, parsedTokens: sentResult.decoded)
-                )
-            default:
-                model.myConfig.outputData.outErrors.append(PostPipelineWorkflow.postprocessErrorSent(sentResult: sentResult))
-                print("error handled")
-        }
-        if model.myConfig.parsingConfig.verbosity.rawValue > 1 { print("awaitng mainactor line 237") }
-    }
+    
     
     func callPipelineLoader(for pipelineRequest: PipelineBuildRequest) async throws -> PipelineHelper {
         let pipeline: PipelineHelper
@@ -147,39 +110,8 @@ extension TaggingMainView{
         return pipeline
     }
     
-    func describePipeline(pipepline: PipelineHelper, myConfig: TaggerConfig) -> PipelineDesc{
-        var llm: String
-        var tok: String
-        switch myConfig.parsingConfig.modelArchitecture{
-            case .rnn:
-                tok = "Manual"
-                llm = "NA"
-            case .camembert:
-                tok = "SPiece"
-                llm = "CamemBERT"
-            case .camembertav2:
-                tok = "WPiece"
-                llm = "CamemBERTv2"
-            case .roberta:
-                tok = "SPiece"
-                llm = "XLM-roBERTa"
-            case .cnnBiLSTM:
-                tok = "Manual"
-                llm = "---"
-            case .distilbert:
-                tok = "WPiece"
-                llm = "DistilBERT"
-        }
-        
-        return PipelineDesc(tb: myConfig.parsingConfig.selectedTreebank.shortTidy,
-                            lang: myConfig.parsingConfig.selectedLanguage.displayName,
-                            tok: tok,
-                            llm: llm
-        )
-    }
-    func makePipeKey(myConfig: TaggerConfig) -> String {
-        return [myConfig.parsingConfig.modelArchitecture.keyChunk, myConfig.parsingConfig.selectedLanguage.keyChunk, myConfig.parsingConfig.selectedTreebank.keyChunk].joined(separator: "-")
-    }
+    
+    
     
     // MARK: tagging :
     /// actually do tagging here
@@ -246,13 +178,13 @@ extension TaggingMainView{
                             model.myConfig.parsingConfig.maxWords = loadedPipeline.maxWords
                             model.myConfig.outputData.safeHeaderAttribs.maxWords = String(loadedPipeline.maxWords)
                             currentPipelineLoaded = true
-                            currentPipelineDesc = describePipeline(pipepline: loadedPipeline, myConfig: model.myConfig)
+                            currentPipelineDesc = model.myConfig.parsingConfig.describePipeline(pipepline: loadedPipeline)
                             
                             //MARK: set pipeline maxwords, seqlen
                             pipeline = loadedPipeline
                             pipelineCache.store(pipeline, key: currentKey)
                             if model.myConfig.parsingConfig.verbosity.rawValue > 1 {
-                                print(describePipeline(pipepline: pipeline, myConfig: model.myConfig))
+                                print(model.myConfig.parsingConfig.describePipeline(pipepline: loadedPipeline))
                                 print("Pipelinemax_words = \(loadedPipeline.maxWords) @ 228")
                             }
                         }
@@ -349,7 +281,7 @@ extension TaggingMainView{
                                     sentResult = rnnPipeline.runOnSentence(sentence, myConfig: model.myConfig)
                                 }
                             }
-                            if let success =  sentResult { processSentsFromPipeline(sentResult: success ) }
+                            if let success =  sentResult { model.processSentsFromPipeline(sentResult: success ) }
                             await MainActor.run {
                                 model.myConfig.progressConfig.processedCount += 1
                                 model.myConfig.progressConfig.appleProgress.completedUnitCount = Int64(model.myConfig.progressConfig.processedCount)
@@ -380,7 +312,7 @@ extension TaggingMainView{
             } catch {
                 model.myConfig.progressConfig.processingStatus = .failed
                 model.myConfig.viewSettings.showProcessingProgress = false
-                handlePipelineErrorAlerts(error: error)
+                model.myConfig.progressConfig.handlePipelineErrorAlerts(error: error)
             }
             await MainActor.run {
                 taggingInProgress.wrappedValue = false
@@ -388,29 +320,5 @@ extension TaggingMainView{
         }
     }
     
-    func handlePipelineErrorAlerts(error: Error){
-        print(type(of: error))
-        switch error {
-            case let tokPieceError as PipelineError.TokPieceError:
-                model.myConfig.progressConfig.alertMessage = tokPieceError.errorDescription ?? "Unknown TokPieceError "
-            case let sentencePieceTokenizerError as PipelineError.SentencePieceTokenizerError:
-                model.myConfig.progressConfig.alertMessage = sentencePieceTokenizerError.errorDescription ?? "Unknown SentencePieceTokenizerError"
-            case let configurationError as PipelineError.ConfigurationError:
-                model.myConfig.progressConfig.alertMessage = configurationError.errorDescription ?? "Unknown ConfigurationError"
-            case let loadingError as PipelineError.LoadingError:
-                model.myConfig.progressConfig.alertMessage = loadingError.errorDescription ?? "Unknown LoadingError"
-            case let ingestionError as PipelineError.IngestionError:
-                model.myConfig.progressConfig.alertMessage = ingestionError.errorDescription ?? "Unknown IngestionError"
-            case let processingError as PipelineError.ProcessingError:
-                model.myConfig.progressConfig.alertMessage = processingError.errorDescription ?? "Unknown ProcessingError"
-            case let exportError as PipelineError.ExportError:
-                model.myConfig.progressConfig.alertMessage = exportError.errorDescription ?? "Unknown ExportError"
-            case let genericError as PipelineError.GenericError:
-                model.myConfig.progressConfig.alertMessage = genericError.errorDescription ?? "Unknown GenericError"
-            case let nsError as NSError where nsError.domain == XMLParser.errorDomain:
-                model.myConfig.progressConfig.alertMessage = "XML Parsing error : No valid XML to parse"
-            default:
-                model.myConfig.progressConfig.alertMessage = error.localizedDescription
-        }
-    }
+    
 }

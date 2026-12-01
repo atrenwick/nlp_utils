@@ -45,11 +45,9 @@ struct ConsolidatedToken: Identifiable, Codable{
     }
     
     mutating func appendAnnotations(conllDataToken: Token, runDesc: String, annotation: AnnotationsToCondolidate){
-        
         let newItem: ConsolidatedAnnotationData = ConsolidatedAnnotationData(source: "\(runDesc)_\(annotation.nameForXML)", value: conllDataToken[keyPath: annotation.tokenValue])
         // get the actual list of
         self[keyPath: annotation.dataTarget].append(newItem)
-        
     }
 }
 

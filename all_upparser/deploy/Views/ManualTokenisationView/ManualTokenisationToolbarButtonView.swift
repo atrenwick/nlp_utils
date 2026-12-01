@@ -6,9 +6,8 @@
 //
 import SwiftUI
 
-
 struct ManualTokenisationToolbarButtonView: View{
-     @Environment(AppModel.self) private var model
+    @Environment(AppModel.self) private var model
 
     var body: some View{
         NavigationLink {
