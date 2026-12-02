@@ -4,7 +4,7 @@
 //
 //  Created by Adam on 01/12/2026.
 //
-
+import SwiftUI
 
 protocol AnimationHelper{
     var succeeded: Bool {get nonmutating set }
