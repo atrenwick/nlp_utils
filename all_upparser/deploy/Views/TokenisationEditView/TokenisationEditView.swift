@@ -20,18 +20,10 @@ struct TokenisationEditView: View {
                 }
                 .contentShape(Rectangle())
                 .swipeActions(edge: .trailing){
-                    Button(role: .destructive){
-                        model.toks.removeAll(where: {$0.id == token.id})
-                    } label : {
-                        Label("Delete", systemImage: "trash")
-                    }
+                    TokenisationEditTrailingButtonView(token: token)
                 }
                 .swipeActions(edge: .leading){
-                    Button{
-                        model.insertTempToken( model.myConfig.parsingConfig.insertNewTokPosition, relativeTo: token.id)
-                    } label: {
-                            Image(systemName: model.myConfig.parsingConfig.insertNewTokPosition.imageName)
-                    }
+                    TokenisationEditLeadingButtonView(token: token)
                 }
                 .textInputAutocapitalization(TextInputAutocapitalization.never)
                 .autocorrectionDisabled()

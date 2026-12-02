@@ -73,9 +73,9 @@ struct TaggingMainView: View {
                             loadedCount: $loadedCount,
                             loadStatus: $loadStatus,
                             myConfig: $model.myConfig,
-                            isPipelineReady: isPipelineReady,
-                            loadTotal: loadTotal,
-                            missingReqsMessage: missingReqsMessage,
+                            isPipelineReady: model.isPipelineReady,
+                            loadTotal: model.loadTotal,
+                            missingReqsMessage: model.missingReqsMessage,
                         )
                         Button {
                             runTagging(
@@ -93,7 +93,7 @@ struct TaggingMainView: View {
                         .tint(bigButtonColor)
                         .clipShape(Capsule())
                         .controlSize(.large)
-                        .disabled(taggingInProgress || !isPipelineReady)
+                        .disabled(taggingInProgress || !model.isPipelineReady)
                         .padding()
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -138,6 +138,18 @@ struct TaggingMainView: View {
         }
         .onAppear(perform: loadButtonColours)
     }
+    func handlePELoadingError(PELoadError: PipelineError.LoadingError)  {
+        if model.myConfig.parsingConfig.verbosity.rawValue > 1 { print("Failed to load pipeline: \(PELoadError)") }
+        currentStatus = "Error loading pipeline."
+        model.myConfig.progressConfig.processingStatus = .failed
+    }
+    func handleOtherPipelineLoadError(error: Error){
+        if model.myConfig.parsingConfig.verbosity.rawValue > 1 { print("Failed to load pipeline funct internal 1074: \(error)") }
+        currentStatus = "Error loading pipeline."
+        model.myConfig.progressConfig.processingStatus = .failed
+    }
+
+    
 }
 
 #Preview {

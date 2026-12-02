@@ -29,12 +29,57 @@ class AppModel {
     var outErrors: [OutputError] = []
     var runComparisonAlertMessage: String?
     var runHelpers: [RunSelectorHelper] = []
+    var isLoading: Bool = false
+    var loadedCount: Int = 0
+    var loadStatus: String = ""
+    
 //    var runFiles: [URL] = []
 
     @ObservationIgnored
     let pipelineCache = PipelineCache()
     
     
+    /// 1. Array of missing configuration items
+    var missingReqs: [String] {
+        var missing: [String] = []
+        // Rule 1: Check input file exists in sandbox
+        if fileContainerModel.localSandboxFileURL == nil && myConfig.inputConfig.inputFileType != .manual{
+            missing.append("Input File")
+        }
+        let ext = fileContainerModel.localSandboxFileURL?.pathExtension ?? "nil"
+        if  myConfig.inputConfig.inputFileType.allowedReadExt.contains(ext) == false  && myConfig.inputConfig.inputFileType != .manual {
+            missing.append("extension-InputType Mismatch")
+        }
+        if myConfig.inputConfig.inputFileType == .manual && myConfig.inputData.builtSents.count == 0 {
+            missing.append("No built sents found")
+        }
+        if myConfig.exportConfig.fileName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            missing.append("Output Filename")
+        }
+        if myConfig.exportConfig.targetFolderURL == nil { // and in sandbox || has auth.
+            missing.append("Export Directory")
+        }
+        return missing
+    }
+    
+    var isPipelineReady: Bool { return missingReqs.isEmpty }
+    
+    var missingReqsMessage: String {
+        guard !missingReqs.isEmpty else { return "" }
+        if missingReqs.count == 1 {
+            return "Set: \(missingReqs[0])"
+        } else {
+            return "Missing required settings: \(missingReqs.joined(separator: ", "))"
+        }
+    }
+
+    var loadTotal: Int {
+        if myConfig.parsingConfig.modelArchitecture == .distilbert {
+            return 4
+        } else {
+            return 10
+        }
+    }
     var unreadCount: Int {
         allRunOutputs.reduce(0) { $1.runMetas.unread ? $0 + 1 : $0 }
     }
@@ -189,6 +234,49 @@ class AppModel {
             return nil
         }
     }
+    
+    func callPipelineLoader(for pipelineRequest: PipelineBuildRequest) async throws -> PipelineHelper {
+        let pipeline: PipelineHelper
+        isLoading = true
+        
+        // runs on every exit, including throws
+        defer { isLoading = false }
+        do {
+            switch pipelineRequest.base {
+                case .camembert, .camembertav2, .roberta, .distilbert:
+                    print("case bert")
+                    let loader = BERTlikePipelineLoader()
+                    pipeline = try await loader.loadBERTlikePipeline(myConfig: myConfig, pipelineBuildRequest: pipelineRequest) { step, message in
+                        loadedCount = step
+                        loadStatus = message
+                    }
+                case .rnn:
+                    print("case rnn")
+                    let loader = RNNPipelineLoader()
+                    pipeline = try await loader.loadRNNpipeline(myConfig: myConfig, pipelineBuildRequest: pipelineRequest) { step, message in
+                        loadedCount = step
+                        loadStatus = message
+                    }
+                case .cnnBiLSTM:
+                    print("case cnn")
+                    let loader = CNNBiLSTMPipelineLoader()
+                    pipeline = try await loader.loadCNNBiLSTMpipe(myConfig: myConfig, pipelineBuildRequest: pipelineRequest) { step, message in
+                        loadedCount = step
+                        loadStatus = message
+                    }
+            }
+        } catch {
+            if myConfig.parsingConfig.verbosity.rawValue > 1 { print("Failed to load pipeline: \(error)") }
+           myConfig.viewSettings.showLoadProgress = false
+           myConfig.progressConfig.processingStatus = .failed
+            throw error                       // the original, specific error
+        }
+        return pipeline
+    }
+    
+    
+
+    
 
     enum OutputFunctions{
     static func consolidateRunsToXML(runs: [RunOutput]){
@@ -364,6 +452,7 @@ class AppModel {
             return outputString
         }
     }
+    
 }
 
 /// cache object to hold the currently loaded pipeline and allow verification of change

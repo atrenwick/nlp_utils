@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct ManualTokenisationAddSentButtonView: View,AnimationHelper {
+struct ManualTokenisationAddSentButtonView: View, AnimationHelper {
     let addSysName: String
     let successSymbolSysName: String
     let action: () async throws -> Void
