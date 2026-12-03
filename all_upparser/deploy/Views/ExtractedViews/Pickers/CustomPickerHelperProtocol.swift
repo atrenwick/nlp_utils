@@ -61,7 +61,7 @@ extension CustomPickerHelper{
     // update selected language
     func updateSelectedLanguage(){
         if model.myConfig.inputConfig.detectLanguage {
-            if let detectedLang = FileIngestionWorkflow.detectLangInFilename(inputURL:model.myConfig.inputConfig.selectedInputFile){
+            if let detectedLang = TaggerConfig.InputConfig.FileIngestionWorkflow.detectLangInFilename(inputURL:model.myConfig.inputConfig.selectedInputFile){
                 model.myConfig.parsingConfig.selectedLanguage = detectedLang
             }
         }

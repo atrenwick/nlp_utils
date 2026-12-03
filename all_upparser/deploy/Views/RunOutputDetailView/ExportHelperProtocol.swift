@@ -83,7 +83,7 @@ extension ExportHelper {
         newRunNumber += 1
         model.runNum = newRunNumber
         
-        let exportContent = GeneralOutputMakingWorkflow.makeExportContent(
+        let exportContent = TaggerConfig.ExportConfig.GeneralOutputMakingWorkflow.makeExportContent(
             headers: run.runMetas.safeHeaderAttribs,
             sents: run.runData.sents,
             exportFormat: additionalExportFormat,
@@ -106,7 +106,7 @@ extension ExportHelper {
             base: ModelArchitecture(rawValue: run.runMetas.safeHeaderAttribs.modelArchitecture) ?? ModelArchitecture.cnnBiLSTM,
             treebank: Language.Treebank(rawValue: run.runMetas.treebank) ?? Language.Treebank.frTB1
         )
-        let runMetas = WritingWorkflow.saveFileToChosenLocation(
+        let runMetas = TaggerConfig.ExportConfig.WritingWorkflow.saveFileToChosenLocation(
             myConfig: model.myConfig,
             exportContent: exportContent,
             pipelineRequest: pipelineRequestForAdditional,

@@ -5,29 +5,188 @@
 //  Created by Adam on 28/11/2026.
 //
 import SwiftUI
+@Observable
+class MainViewParams {
+    var isLoading: Bool = false
+    var loadedCount: Int = 1
+    var loadStatus: String = ""
+    var taggingInProgress: Bool = false
+    var isFirstRun: Bool = true
+    var currentStatus: String = ""
+    var currentPipelineLoaded: Bool = false
+    var currentPipelineDesc: PipelineDesc?
+    var showInterruptButton: Bool = false
+    var interruptSignalled: Bool = false
+    var loadedPipelines: [PipelineHelper] = [ ]
+    var buttonColor1: Color = .yellow
+    var buttonColor2: Color = .orange
+    var runfive: Bool = false
+}
 
 
-extension TaggingMainView{
+protocol MainTagProcessHelper{
+    var model: AppModel {get}
+    var mainViewParams: MainViewParams { get }
+}
+
+extension MainTagProcessHelper{
     // MARK: calculated properties
     
     var bigButtonColor: Color {
         if model.pipelineCache.isLive{
-            return buttonColor1
+            return mainViewParams.buttonColor1
         } else {
-            return buttonColor2
+            return mainViewParams.buttonColor2
         }
     }
     //MARK: functions
     func loadButtonColours(){
+        @AppStorage("buttonColor1Default") var buttonColor1DefaultData = Data()
+        @AppStorage("buttonColor2Default") var buttonColor2DefaultData = Data()
+
         if let saved = try? JSONDecoder().decode(StoredColor.self, from: buttonColor1DefaultData){
-            buttonColor1 = saved.color
+            mainViewParams.buttonColor1 = saved.color
         }
         if let saved = try? JSONDecoder().decode(StoredColor.self, from: buttonColor2DefaultData){
-            buttonColor2 = saved.color
+            mainViewParams.buttonColor2 = saved.color
         }
     }
     
+    func runPostPipelineLoadActions(loadedPipeline: PipelineHelper, currentKey: String)-> PipelineHelper{
+        let pipeline: any PipelineHelper
+        propagatePipelineDetails(loadedPipeline: loadedPipeline)
+        mainViewParams.currentPipelineLoaded = true
+        mainViewParams.currentPipelineDesc = model.myConfig.parsingConfig.describePipeline(pipepline: loadedPipeline)
+        model.requestedOffset = 0 // reset offset to 0 if not using previous model to avoid partial processing
+        pipeline = loadedPipeline
+        model.pipelineCache.store(pipeline, key: currentKey)
+        return pipeline
+        }
     
+    func loadPipeMainBranch(pipelineRequest: PipelineBuildRequest, currentKey: String) async throws -> PipelineHelper {
+        var pipeline: any PipelineHelper
+
+        model.myConfig.outputData.outSents = []
+        if model.currentMode != .multi, let cachedPipeline = model.pipelineCache.lookup(currentKey) {
+            pipeline = cachedPipeline
+        } else {
+            print("requesting \(pipelineRequest.describePipeline())")
+            let loadedPipeline = try await model.callPipelineLoader(for : pipelineRequest)
+            //MARK: set pipeline maxwords, seqlen
+            pipeline = runPostPipelineLoadActions(loadedPipeline: loadedPipeline, currentKey: currentKey)
+        }
+        return pipeline
+    }
+
+    func safelyLoadPipe(pipelineRequest: PipelineBuildRequest, currentKey: String) async throws -> PipelineHelper {
+        var pipeline: any PipelineHelper
+        do {
+           pipeline = try await loadPipeMainBranch(pipelineRequest: pipelineRequest, currentKey: currentKey)
+            
+        } catch let loadingError as PipelineError.LoadingError {
+            mainViewParams.currentStatus = handlePELoadingError(PELoadError: loadingError)
+            throw loadingError
+        } catch {
+            mainViewParams.currentStatus = handleOtherPipelineLoadError(error: error)
+            throw PipelineError.ConfigurationError.notReadyToSendToRunner
+        }
+        return pipeline
+    }
+ 
+    func pipelineBuildProcess(pipelineRequest: PipelineBuildRequest) async throws -> PipelineHelper{
+        let currentKey = startProcessingNewRequest(pipelineRequest: pipelineRequest)
+        
+        var pipeline: any PipelineHelper
+        defer { model.myConfig.viewSettings.showLoadProgress = false }
+        pipeline = try await safelyLoadPipe(pipelineRequest: pipelineRequest, currentKey: currentKey)
+        if model.myConfig.parsingConfig.verbosity.rawValue > 1 { print(mainViewParams.currentStatus) }
+        return pipeline
+    }
+
+    func sentenceBuildProcess(allSentences: [HashableSentence], pipeline: PipelineHelper, requestedOffset: Int) async throws -> [HashableSentence]{
+        var allSentences: [HashableSentence] = allSentences
+        //MARK: INGEST SENTS, trim to custom offset or 0 :: dropfirst 0 doesn't drop the 0th item in array
+        allSentences = try ingestSentences(allSentences: allSentences, pipeline: pipeline)
+        
+        allSentences = Array(allSentences.dropFirst(max(0, requestedOffset)))
+        
+        try verifySentIngest(
+            allSentences: allSentences,
+            taggingInProgress: Bindable(mainViewParams).taggingInProgress
+        )
+        
+        model.currentStatus = try resentenciseOnRequest(allSentences: allSentences)
+        if let retokOutput = try retokeniseOnRequest(
+            pipeline: pipeline,
+            taggingInProgress: Bindable(mainViewParams).taggingInProgress
+        ){
+            allSentences = retokOutput.allSents
+            model.currentStatus = retokOutput.currentStatus
+        }
+        return allSentences
+    }
+
+    func runPreprocessing(pipelineRequest: PipelineBuildRequest, allSentences: [HashableSentence], requestedOffset: Int) async throws -> ProcessingRunHelper {
+        var pipeline: any PipelineHelper
+        var allSentences: [HashableSentence] = allSentences
+        pipeline = try await pipelineBuildProcess(pipelineRequest: pipelineRequest)
+        allSentences = try await sentenceBuildProcess(allSentences: allSentences, pipeline: pipeline, requestedOffset: requestedOffset)
+        mainViewParams.currentStatus = getNLTagRunner(allSentences: allSentences)
+        
+        await MainActor.run { prepareMainSequenceMainActorPrep(allSentences: allSentences) }
+        // MARK: Step 2: pass prepared data to parsing pipeline
+#if DEBUG
+        if mainViewParams.runfive {
+            allSentences = allSentences.count > 5 ? Array(allSentences.prefix(5)) : allSentences}
+#endif
+
+        return ProcessingRunHelper(
+            allSents: allSentences,
+            pipeline: pipeline,
+            pipelineRequest: pipelineRequest,
+            requestedOffset: requestedOffset
+        )
+    }
+    
+
+    func runOverSentencesEncapsulated(runProcessHelper: ProcessingRunHelper) async throws {
+        for sentence in runProcessHelper.allSents {
+            mainViewParams.currentStatus = try await processOneSentence(
+                sentence: sentence,
+                sentCount: runProcessHelper.allSents.count,
+                interruptSignalled: mainViewParams.interruptSignalled,
+                pipeline: runProcessHelper.pipeline,
+                pipelineRequest: runProcessHelper.pipelineRequest
+            )
+
+        }
+        try runTaggingSuccessPreMainActorProcessing(pipelineRequest: runProcessHelper.pipelineRequest )
+        try await MainActor.run {
+            model.currentStatus = "Done"
+            try runTaggingSuccessPostprocessing(
+                taggingInProgress: Bindable(mainViewParams).taggingInProgress,
+                pipeline: runProcessHelper.pipeline
+            )
+        }
+    }
+
+    func runMainTaggingTask(requestedOffset: Int, taggingInProgress: Binding<Bool>){
+        Task {
+            do {
+                let allSentences: [HashableSentence] = []
+                for pipelineRequest in model.myConfig.parsingConfig.pipelineRequests {
+                    let runProcessHelper = try await runPreprocessing(pipelineRequest: pipelineRequest, allSentences: allSentences, requestedOffset: requestedOffset)
+                    try await runOverSentencesEncapsulated(runProcessHelper: runProcessHelper)
+
+                }
+
+            } catch {
+                runTaggingOuterCatch(error: error)
+            }
+            await MainActor.run { taggingInProgress.wrappedValue = false }
+        }
+    }
+
     func runPretaskOperations(taggingInProgress: Binding<Bool>,
                               isFirstRun: Binding<Bool>){
         if !isFirstRun.wrappedValue {
@@ -37,7 +196,7 @@ extension TaggingMainView{
         }
         
         taggingInProgress.wrappedValue = true
-        interruptSignalled = false
+        mainViewParams.interruptSignalled = false
         
         model.myConfig.parsingConfig.verbosity = .level2
         model.myConfig.progressConfig.hasStarted = true
@@ -61,7 +220,7 @@ extension TaggingMainView{
         model.myConfig.viewSettings.showProcessingProgress = false
         
         model.myConfig.parsingConfig.key = currentKey
-        model.myConfig.outputData.safeHeaderAttribs = XMLMakingWorkflow
+        model.myConfig.outputData.safeHeaderAttribs = TaggerConfig.ExportConfig.XMLMakingWorkflow
             .makeSafeHeaderAttribs(
                 myConfig: model.myConfig,
                 pipelineRequest: pipelineRequest,
@@ -75,7 +234,7 @@ extension TaggingMainView{
         var allSentences: [HashableSentence]
         //MARK: run retokeniser if required/requested
         if model.myConfig.inputConfig.inputFileType != .txt && model.myConfig.parsingConfig.runRetokeniser && [TokenizingMethod.nltokeniser, TokenizingMethod.trained].contains(model.myConfig.parsingConfig.tokenizingMethod) {
-            currentStatus = "retokenizing"
+            mainViewParams.currentStatus = "retokenizing"
             if model.myConfig.parsingConfig.verbosity.rawValue > 1 {
                 print("Retokenising")
             }
@@ -86,7 +245,7 @@ extension TaggingMainView{
             )
             return RetokHelper(
                 allSents: allSentences,
-                currentStatus: currentStatus)
+                currentStatus: mainViewParams.currentStatus)
         } else {
             return nil
         }
@@ -120,31 +279,35 @@ extension TaggingMainView{
         model.myConfig.progressConfig.processingStatus = .success
         guard let runOutput = model.runOutput else { throw PipelineError.ProcessingError.noRunOutput }
         model.allRunOutputs.append(runOutput)
-        loadedPipelines.append(pipeline)
+        mainViewParams.loadedPipelines.append(pipeline)
         if model.myConfig.parsingConfig.verbosity.rawValue > 1 {
             print("allRunOutputs length == \(model.allRunOutputs.count)")
         }
     }
     
     func runTaggingSuccessPreMainActorProcessing(pipelineRequest: PipelineBuildRequest ) throws{
-        model.myConfig.progressConfig.exitCondition = interruptSignalled ? "Interrup requested" : "ProcessingComplete"
+        model.myConfig.progressConfig.exitCondition = mainViewParams.interruptSignalled ? "Interrup requested" : "ProcessingComplete"
         //MARK: print
         if model.myConfig.parsingConfig.verbosity.rawValue > 1 {
             print("exit condition == \(model.myConfig.progressConfig.exitCondition)")
         }
-        try PrintWorkflow.dumpDetailsForRunExplicit(myConfig: model.myConfig, taggingInProgress: $taggingInProgress)
-        model.runOutput = PostPipelineWorkflow.makeTidyRunOutput(myConfig: model.myConfig, pipelineRequest: pipelineRequest, model: model)
+        try PrintWorkflow.dumpDetailsForRunExplicit(
+            myConfig: model.myConfig,
+            taggingInProgress: Bindable(mainViewParams).taggingInProgress
+        )
+        model.runOutput = PostPipelineWorkflow
+            .makeTidyRunOutput(myConfig: model.myConfig, pipelineRequest: pipelineRequest, model: model)
     }
     func sentenceTaggingMainActorSuccess(){
         model.myConfig.progressConfig.processedCount += 1
         model.myConfig.progressConfig.appleProgress.completedUnitCount = Int64(model.myConfig.progressConfig.processedCount)
     }
     
-    func processOneSentence(sentence: HashableSentence, sentCount: Int, interruptSignalled: Bool, pipeline: PipelineHelper, pipelineRequest: PipelineBuildRequest) throws -> String{
+    func processOneSentence(sentence: HashableSentence, sentCount: Int, interruptSignalled: Bool, pipeline: PipelineHelper, pipelineRequest: PipelineBuildRequest) async throws -> String{
         print(sentCount)
         if !interruptSignalled{
             //                        if model.myConfig.parsingConfig.runExplicit { print("processing line 232") }
-            currentStatus = "Ready to tag"
+            mainViewParams.currentStatus = "Ready to tag"
             var sentResult: OnSentResult?
             if let bertDerivedPipe = pipeline as? BERTderivedPipelineHelper{
                 sentResult = try bertDerivedPipe.runOnSentence(sentence, myConfig: model.myConfig, pipelineRequest: pipelineRequest)
@@ -157,7 +320,8 @@ extension TaggingMainView{
             }
             
             if let success =  sentResult { model.processSentsFromPipeline(sentResult: success ) }
-            return currentStatus
+            await MainActor.run {  sentenceTaggingMainActorSuccess() }
+            return mainViewParams.currentStatus
         } else {
             return "Interrupt signalled"
         }
@@ -199,7 +363,7 @@ extension TaggingMainView{
         if allSentences == [] && model.myConfig.parsingConfig.verbosity.rawValue > 1 {
             print("all sents empty, so loading, current mode ==  \(model.myConfig.parsingConfig.parsingType)")
             // && model.myConfig.parsingConfig.parsingType != ParsingType.multi
-            allSentInternal = try SentencizationWorkflow.ingestSentences(currentStatus: currentStatus, myConfig: model.myConfig, pipeline: pipeline)
+            allSentInternal = try SentencizationWorkflow.ingestSentences(currentStatus: mainViewParams.currentStatus, myConfig: model.myConfig, pipeline: pipeline)
             return allSentInternal
         } else {
             print("using previous value of allsents")
@@ -217,95 +381,42 @@ extension TaggingMainView{
         }
         model.myConfig.parsingConfig.maxWords = loadedPipeline.maxWords
         model.myConfig.outputData.safeHeaderAttribs.maxWords = String(loadedPipeline.maxWords)
-        currentPipelineLoaded = true
-        currentPipelineDesc = model.myConfig.parsingConfig.describePipeline(pipepline: loadedPipeline)
         if model.myConfig.parsingConfig.verbosity.rawValue > 1 {
             print(model.myConfig.parsingConfig.describePipeline(pipepline: loadedPipeline))
             print("Pipelinemax_words = \(loadedPipeline.maxWords) @ 228")
         }
-
     }
+
+    func handlePELoadingError(PELoadError: PipelineError.LoadingError) -> String {
+        if model.myConfig.parsingConfig.verbosity.rawValue > 1 { print("Failed to load pipeline: \(PELoadError)") }
+        model.myConfig.progressConfig.processingStatus = .failed
+        return "Error loading pipeline."
+    }
+    func handleOtherPipelineLoadError(error: Error)-> String {
+        if model.myConfig.parsingConfig.verbosity.rawValue > 1 { print("Failed to load pipeline funct internal 1074: \(error)") }
+        model.myConfig.progressConfig.processingStatus = .failed
+        return "Error loading pipeline."
+    }
+
     // MARK: tagging :
     /// actually do tagging here
     func runTagging(
         taggingInProgress: Binding<Bool>,
-        isFirstRun: Binding<Bool>,
+        isFirstRun: Binding<Bool>
     ) {
         // MARK: parameters, initialisations for task
         @Bindable var model = model
-        let pipelineCache: PipelineCache = model.pipelineCache
-        var requestedOffset: Int = model.requestedOffset
-        runPretaskOperations(taggingInProgress: $taggingInProgress, isFirstRun: $isFirstRun)
+//        let pipelineCache: PipelineCache = model.pipelineCache
+        let requestedOffset: Int = model.requestedOffset
+        runPretaskOperations(
+            taggingInProgress: Bindable(mainViewParams).taggingInProgress,
+            isFirstRun: Bindable(mainViewParams).isFirstRun
+        )
+        runMainTaggingTask(
+            requestedOffset: requestedOffset,
+            taggingInProgress: Bindable(mainViewParams).taggingInProgress
+        )
         
-        Task {
-            do {
-                var allSentences: [HashableSentence] = []
-                for pipelineRequest in model.myConfig.parsingConfig.pipelineRequests {
-                    let currentKey = startProcessingNewRequest(pipelineRequest: pipelineRequest)
-                    
-                    var pipeline: any PipelineHelper
-                    defer { model.myConfig.viewSettings.showLoadProgress = false }
-                    do {
-                        model.myConfig.outputData.outSents = []
-                        if model.currentMode != .multi, let cachedPipeline = pipelineCache.lookup(currentKey) {
-                            pipeline = cachedPipeline
-                        } else {
-                            
-                            print("requesting \(pipelineRequest.describePipeline())")
-                            let loadedPipeline = try await model.callPipelineLoader(for : pipelineRequest)
-                            //MARK: set pipeline maxwords, seqlen
-                            propagatePipelineDetails(loadedPipeline: loadedPipeline)
-                            requestedOffset = 0 // reset offset to 0 if not using previous model to avoid partial processing
-                            pipeline = loadedPipeline
-                            pipelineCache.store(pipeline, key: currentKey)
-                        }
-                    } catch let loadingError as PipelineError.LoadingError {
-                        handlePELoadingError(PELoadError: loadingError)
-                        throw loadingError
-                    } catch {
-                        handleOtherPipelineLoadError(error: error)
-                        throw PipelineError.ConfigurationError.notReadyToSendToRunner
-                    }
-                    if model.myConfig.parsingConfig.verbosity.rawValue > 1 { print(currentStatus) }
-                    
-                    //MARK: INGEST SENTS, trim to custom offset or 0 :: dropfirst 0 doesn't drop the 0th item in array
-                    allSentences = try ingestSentences(allSentences: allSentences, pipeline: pipeline)
-                    
-                    allSentences = Array(allSentences.dropFirst(max(0, requestedOffset)))
-
-                    try verifySentIngest(allSentences: allSentences, taggingInProgress: $taggingInProgress)
-
-                    currentStatus = try resentenciseOnRequest(allSentences: allSentences)
-                    if let retokOutput = try retokeniseOnRequest(pipeline: pipeline, taggingInProgress:$taggingInProgress){
-                        allSentences = retokOutput.allSents
-                        currentStatus = retokOutput.currentStatus
-                    }
-
-                    currentStatus = getNLTagRunner(allSentences: allSentences)
-                    
-                    await MainActor.run { prepareMainSequenceMainActorPrep(allSentences: allSentences) }
-                    // MARK: Step 2: pass prepared data to parsing pipeline
-#if DEBUG
-                    if runfive {
-                        allSentences = allSentences.count > 5 ? Array(allSentences.prefix(5)) : allSentences}
-#endif
-                    for sentence in allSentences {
-                        currentStatus = try processOneSentence(sentence: sentence, sentCount: allSentences.count, interruptSignalled: interruptSignalled, pipeline: pipeline, pipelineRequest: pipelineRequest)
-                        await MainActor.run {  sentenceTaggingMainActorSuccess() }
-
-                    }
-                    try runTaggingSuccessPreMainActorProcessing(pipelineRequest: pipelineRequest )
-                    
-                    try await MainActor.run {
-                        currentStatus = "Done"
-                        try runTaggingSuccessPostprocessing(taggingInProgress: $taggingInProgress, pipeline: pipeline)
-                    }
-                }
-            } catch {
-                runTaggingOuterCatch(error: error)
-            }
-            await MainActor.run { taggingInProgress.wrappedValue = false }
-        }
     }
     
 }
@@ -313,4 +424,11 @@ extension TaggingMainView{
 struct RetokHelper{
     let allSents: [HashableSentence]
     let currentStatus: String
+}
+
+struct ProcessingRunHelper{
+    let allSents: [HashableSentence]
+    let pipeline: PipelineHelper
+    let pipelineRequest: PipelineBuildRequest
+    let requestedOffset: Int
 }
