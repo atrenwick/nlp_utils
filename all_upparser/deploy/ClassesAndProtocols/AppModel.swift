@@ -32,6 +32,7 @@ class AppModel {
     var isLoading: Bool = false
     var loadedCount: Int = 0
     var loadStatus: String = ""
+    var currentStatus: String = ""
     
 //    var runFiles: [URL] = []
 
@@ -436,7 +437,7 @@ class AppModel {
                 tokNum += blob.values.count
             }
             
-            let xmlHeader = XMLMakingWorkflow.makeSentDictionaryHeader(
+            let xmlHeader = TaggerConfig.ExportConfig.XMLMakingWorkflow.makeSentDictionaryHeader(
                 sentNum: sentNum,
                 tokNum: tokNum,
                 safeHeaderAttribs: safeHeaderAttribs,

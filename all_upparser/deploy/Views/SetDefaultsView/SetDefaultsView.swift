@@ -42,7 +42,7 @@ struct SetDefaultsView: View {
     //export
     @AppStorage("xmlAuthorDefault")  var xmlAuthorDefault: String = "XML Author"
     @AppStorage("xmlTitleDefault")  var xmlTitleDefault: String = "XML Title"
-    @AppStorage("fileNameDefault") var fileNameDefault: String = GeneralOutputMakingWorkflow.makeFilename()
+    @AppStorage("fileNameDefault") var fileNameDefault: String = TaggerConfig.ExportConfig.GeneralOutputMakingWorkflow.makeFilename()
     @AppStorage("selectedExportFormatDefault")  var selectedExportFormatDefault: ExportFormat = .xml
     @AppStorage("includeConllSentIdLineDefault") var includeConllSentIdLineDefault: Bool = true
     @AppStorage("includeConllSentTextDefault") var includeConllSentTextDefault: Bool = true
