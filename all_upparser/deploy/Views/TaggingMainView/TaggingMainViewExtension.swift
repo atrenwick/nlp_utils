@@ -238,7 +238,7 @@ extension MainTagProcessHelper{
             if model.myConfig.parsingConfig.verbosity.rawValue > 1 {
                 print("Retokenising")
             }
-            allSentences = try SentencizationWorkflow.retokenisationEncapsulator(
+            allSentences = try SentencizationHelper.retokenisationEncapsulator(
                 myConfig: model.myConfig,
                 pipeline: pipeline,
                 taggingInProgress: taggingInProgress
@@ -255,7 +255,7 @@ extension MainTagProcessHelper{
         //MARK: run resentenciser on request
         if ![InputFileType.txt, InputFileType.manual].contains(model.myConfig.inputConfig.inputFileType) && model.myConfig.parsingConfig.runResentenciser{
             
-            model.myConfig.inputData.resentencizerOutputStrings = try SentencizationWorkflow.desentenciseAndResentencise(
+            model.myConfig.inputData.resentencizerOutputStrings = try TaggerConfig.ParsingConfig.SentencizationWorkflow.desentenciseAndResentencise(
                 sentsToDiscard: allSentences,
                 myConfig: model.myConfig
             )
@@ -363,7 +363,7 @@ extension MainTagProcessHelper{
         if allSentences == [] && model.myConfig.parsingConfig.verbosity.rawValue > 1 {
             print("all sents empty, so loading, current mode ==  \(model.myConfig.parsingConfig.parsingType)")
             // && model.myConfig.parsingConfig.parsingType != ParsingType.multi
-            allSentInternal = try SentencizationWorkflow.ingestSentences(currentStatus: mainViewParams.currentStatus, myConfig: model.myConfig, pipeline: pipeline)
+            allSentInternal = try TaggerConfig.ParsingConfig.SentencizationWorkflow.ingestSentences(currentStatus: mainViewParams.currentStatus, myConfig: model.myConfig, pipeline: pipeline)
             return allSentInternal
         } else {
             print("using previous value of allsents")

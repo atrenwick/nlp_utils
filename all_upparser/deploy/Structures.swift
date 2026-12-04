@@ -112,6 +112,22 @@ struct HashableSentence: Hashable {
         tokens.joined(separator: " ")
     }
     let uuidList: [String]
+    
+    func markupTokenisationInSent() -> AttributedString{
+        
+        var result = AttributedString()
+        for (index, word) in tokens.enumerated() {
+            result.append(AttributedString(word))
+            if index < tokens.count - 1 {
+                var separator = AttributedString("/")
+                separator.foregroundColor = .red // Make separator red
+                separator.font = .system(size: 17, weight: .bold)
+                result.append(separator)
+            }
+        }
+        return result
+    }
+
 }
 
 struct OnSentResult: Identifiable {
