@@ -140,7 +140,7 @@ extension Collection where Element == TempToken {
     func toShowString()-> AttributedString {
         guard !isEmpty else {return "error1" }
         if let hashableSent = self.makeHashableSentFromTestToks(){
-            return TokenisationWorkflow.markupTokenisationInSent(hashableSent: hashableSent)
+            return hashableSent.markupTokenisationInSent() // 
         } else { return "error2" }
     }
 }

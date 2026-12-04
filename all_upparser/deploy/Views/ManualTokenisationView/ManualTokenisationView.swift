@@ -39,7 +39,7 @@ struct ManualTokenisationView: View {
                             thisSentence = newSentence
                         }
                         do {
-                            let toksAsStrings = try TokenisationWorkflow.applyNaiveTokenisation(language: model.myConfig.parsingConfig.selectedLanguage, myString: thisSentence)
+                            let toksAsStrings = try TaggerConfig.ParsingConfig.TokenisationWorkflow.applyNaiveTokenisation(language: model.myConfig.parsingConfig.selectedLanguage, myString: thisSentence)
                             model.tempTokens = toksAsStrings.map {$0.asTempToken}
                         } catch {
                             PipelineError.IngestionError.retokenisationError

@@ -6,6 +6,7 @@
 //  Structure containing settings, etc for tagging runs
 
 import Foundation
+import NaturalLanguage
 
 struct TaggerConfig{
     // MARK: vars to bring in substructs
@@ -472,6 +473,446 @@ struct TaggerConfig{
                 return delegate.results
                 
             }
+        }
+        // FOundaiton + NaturalLanguage
+        enum SentencizationWorkflow{
+            //----------------------------------------------------------------------------------------------------------------------------
+            //----------------------------------------------------------------------------------------------------------------------------
+            //                                                  sentencization
+            //----------------------------------------------------------------------------------------------------------------------------
+            //----------------------------------------------------------------------------------------------------------------------------
+            //MARK: sentencisation
+            //func makeHashableSentFromTestToks(tempTokens: [TempToken])-> HashableSentence?{
+            //    guard tempTokens.count > 0 else {return nil}
+            //    var keepTokens: [String] = []
+            //    for item in tempTokens{
+            //        if item.form != ""{
+            //            keepTokens.append(item.form)
+            //        }
+            //    }
+            //    let returnObject = HashableSentence(id: UUID().uuidString, tokens: keepTokens, conllMetas: [])
+            //    for x in returnObject.tokens{
+            //        print(x)
+            //    }
+            //    return returnObject
+            //    }
+            //
+
+
+            //----------------------------------------------------------------------------------------------------------------------------
+            //----------------------------------------------------------------------------------------------------------------------------
+            //                                                  TXT parsing functions
+            //----------------------------------------------------------------------------------------------------------------------------
+            //----------------------------------------------------------------------------------------------------------------------------
+            //  1. blob to sents: sentencise based on custom regex Rules                     :: String -> [String] w regex
+            //  2. getSentencesWithNL: sentencise with inbuilt NLTokeniser                    :: String -> [String] w nlSentencizer
+            //  2b/ applySentencizingMethodToStirng                                         :: String -> [String] method :  encapsulates 1, 2
+            //  3. textFileToSentStrings : read in TXT file and use 1 or 2 to sentencise    :: File -> String -> [String] : escapsulates load, 2b
+            
+            //  4. sentStringToHashableSents: use pipeline or func5 to tokenise                :: [String] -> [Hashable] w choose
+            //  5. getTokenisedSents: use inbuilt NL tagger to tokenise                        ::[String] -> [Hashable] w pipeline
+            //  6. textFileToHashableSets : use func3 to sentencise then 4 to tokenise      :: File -> Hashable
+            
+            //1
+            static func blobToSents(blob: String,  myConfig: TaggerConfig) -> [String]{
+                //        var holding: [String] = []
+                // break on \.\n\n
+                var test2: String
+                // double linebreak to sent boundary
+                
+                test2 = blob.replacing(RegexStash.blobToSents.regex1){ match in "_EOS_" }
+                test2 = test2.replacing(RegexStash.blobToSents.regex2){ match in "_EOS_" }
+                test2 = test2.replacing(RegexStash.blobToSents.regex3){match in
+                    let matchedText = match[1].substring ?? "_ERROR_"
+                    let returnstring = "._EOS_\(matchedText)"
+                    return returnstring
+                }
+                test2 = test2.replacing(RegexStash.blobToSents.overzealousPattern){ match in "U.S. " }
+                
+                let chunks = test2.components(separatedBy: "_EOS_")
+                
+                let validChunks = chunks.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                    for (num, chunk) in validChunks.enumerated() {
+                        print("\(num) :: \(chunk)")
+                    }
+                    let printArray = Array(repeating: "#", count: 133).joined(separator: "")
+                    print(printArray)
+                }
+                return validChunks
+            }
+            //2
+            
+            static func getSentencesWithNL(text: String, myConfig: TaggerConfig)-> [String]{
+                let tokenizer = NLTokenizer(unit: .sentence) // unit == sentences ::>> SENTENCISATION
+                let nlLang: NLLanguage
+                
+                switch myConfig.parsingConfig.selectedLanguage {
+                case .ANG, .EN, .ENM: nlLang = NLLanguage.english
+                case .FR,.FRM, .FRO: nlLang = NLLanguage.french
+                case .DE: nlLang = NLLanguage.german
+                }
+                if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                    print("sentencizing with nlSentencizer->192")
+                }
+                tokenizer.setLanguage(nlLang)
+                tokenizer.string = text
+                var sentencesOut: [String] = []
+                tokenizer.enumerateTokens(in: text.startIndex..<text.endIndex){range, _ in
+                    let itemToAppend = String(text[range]).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !itemToAppend.isEmpty  {
+                        sentencesOut.append(itemToAppend)}
+                    return true
+                }
+                if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                    for (num, chunk) in sentencesOut.enumerated() {
+                        print("\(num) :: \(chunk)")
+                    }
+                    
+                    let printArray = Array(repeating: "#", count: 133).joined(separator: "")
+                    print(printArray)
+                }
+                return sentencesOut
+            }
+            //2b
+            static func applySentencizingMethodToString(normalizedText: String,  myConfig: TaggerConfig) throws -> [String] {
+                
+                var sentencesAsStrings: [String] = []
+                switch myConfig.parsingConfig.sentencizingMethod {
+                    // use NL or custom logic to get sentences as strings from an input blob
+                case .nlSentencizer:
+                    // get sentences from input blob
+                        if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                        print("sentencizing with nlSentencizer")
+                    }
+                    sentencesAsStrings = getSentencesWithNL(text: normalizedText, myConfig: myConfig)
+                    
+                case .eosMark:
+                        if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                        print("finish code from EOS marking wiht regex")
+                    }
+                    
+                case .custom:
+                        if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                        print("sentencizing with custom")
+                    }
+                    sentencesAsStrings = blobToSents(blob: normalizedText, myConfig: myConfig)
+                    
+                case .naive:
+                        if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                        print("Using naive sentencizer based on toks")
+                    }
+                    
+                    do {
+                        let toksAsStrings = try TaggerConfig.ParsingConfig.TokenisationWorkflow.applyNaiveTokenisation(language: myConfig.parsingConfig.selectedLanguage, myString: normalizedText)
+                        let tempTokList: [TempToken] = toksAsStrings.map {$0.asTempToken}
+                        
+                        var outputSents: [String] = []
+                        var currentSent: [String] = []
+                        let list1 = [".", "?", "!"]
+                        for (_, tok) in tempTokList.enumerated(){
+                            
+                            
+                            // 1. Check if it ends with any item in list1
+                            if let _ = list1.first(where: { tok.form.hasSuffix($0) }) {
+                                currentSent.append(tok.form)
+                                outputSents.append(currentSent.joined(separator: " "))
+                                currentSent = []
+                                
+                            }
+                            // 2. Check if it ends with an actual newline (\n, NOT "\\n")
+                            else if tok.form.hasSuffix("\n") {
+                                // Strip the trailing newline safely
+                                currentSent.append(String(tok.form.dropLast()))
+                                outputSents.append(currentSent.joined(separator: " "))
+                                currentSent = []
+                            }
+                            // 3. Check if it starts with an actual newline (\n)
+                            else if tok.form.hasPrefix("\n") {
+                                // Strip the leading newline safely
+                                currentSent.append(String(tok.form.dropFirst()))
+                                outputSents.append(currentSent.joined(separator: " "))
+                                currentSent = []
+                            }
+                            // 4. Default fallback action
+                            else {
+                                currentSent.append(tok.form)
+                            }
+                        }
+                        
+                        if currentSent != []{
+                            outputSents.append(currentSent.joined(separator: " "))
+                        }
+                        sentencesAsStrings = outputSents//filter here ???
+                        return sentencesAsStrings
+                    } catch {
+                        throw error
+                    }
+                }
+                return sentencesAsStrings
+            }
+            
+            //3
+            static func textFileToSentStrings(myConfig: TaggerConfig) throws -> [String]{
+                guard let _ = myConfig.inputConfig.selectedInputFile else {
+                    print("guard let failed loading form file")
+                    return []
+                }
+                if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                    print("running text file to sent strings function")
+                }
+                let inputString = try TaggerConfig.InputConfig.FileIngestionWorkflow.readFromFile(inputURL: myConfig.inputConfig.selectedInputFile)
+                guard !inputString.isEmpty else {
+                    throw PipelineError.LoadingError.fileLoadError
+                }
+                do {
+                    let normalizedText = inputString.replacingOccurrences(of: "\\n", with: "\n").replacingOccurrences(of: "\\t", with: "\t")
+                    if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                        print("first let success")
+                    }
+                    let sentencesAsString = try applySentencizingMethodToString(normalizedText: normalizedText, myConfig: myConfig)
+                    return sentencesAsString
+                }
+            }
+            
+            static func desentenciseAndResentencise(sentsToDiscard: [HashableSentence], myConfig: TaggerConfig) throws -> [String]{
+                
+                let initialString = (sentsToDiscard.map {$0.detokenised}).joined(separator: " ")
+                let normalizedText = initialString.replacingOccurrences(of: "\\n", with: "\n").replacingOccurrences(of: "\\t", with: "\t")
+                let resentencizerOutputStrings = try applySentencizingMethodToString(normalizedText: normalizedText, myConfig: myConfig)
+                return resentencizerOutputStrings
+            }
+            
+            static func ingestSentEncapsulator(
+                myConfig: TaggerConfig,
+                pipeline: PipelineHelper
+            ) throws -> [HashableSentence] {
+                
+                // need to filter sentences that are over len acceptable
+                var allSentences: [HashableSentence] = []
+                switch myConfig.inputConfig.inputFileType {
+                case .conll:
+                    // resentencise internally in this function if set
+                        allSentences = try TaggerConfig.ParsingConfig.ConLLParsingWorkflow.conllFileToHashableSentForPipeline(
+                        inputURL: myConfig.inputConfig.selectedInputFile
+                    )
+                case .manual:
+                    let myBuiltSents = myConfig.inputData.builtSents
+                        allSentences = myBuiltSents.compactMap {$0.tempToks.toHashableSent()}
+                    
+                case .xml:
+                    // resentencise internally in this function if set
+                        allSentences = try TaggerConfig.ParsingConfig.xmlParsingWorkflow.xmlToHashableSentForPipeline(
+                        inputURL: myConfig.inputConfig.selectedInputFile
+                    )
+                case .xmlConll:
+                    // resentencise internally in this function if set
+                        allSentences = try TaggerConfig.ParsingConfig.xmlConllParsingWorkflow.xmlConllFileToHashableSentForPipeline(
+                        inputURL: myConfig.inputConfig.selectedInputFile
+                    )
+                case .txt:
+                    // this uses NaturalLanguage tagger as a sentenciser or custom ruleset (not yet written to sentencize blobs of text
+                        allSentences = try TaggerConfig.ParsingConfig.TokenisationWorkflow.textFileToHashableSents(myConfig: myConfig, pipeline: pipeline)
+                        if myConfig.parsingConfig.verbosity.rawValue > 0 {
+                        print("Mode a: \(allSentences.count) sents ")
+                    }
+                }
+                return allSentences //.filter {$0.tokens.count < maxSentLenForPipe }
+            }
+            static func ingestSentences(currentStatus: String, myConfig: TaggerConfig, pipeline: PipelineHelper) throws -> [HashableSentence]{
+                do {
+                    return try SentencizationWorkflow.ingestSentEncapsulator(myConfig: myConfig, pipeline: pipeline)
+                } catch {
+                    print("noSentencesLoaded in func 605")
+                    throw PipelineError.IngestionError.noSentencesLoaded
+                }
+            }
+        }
+
+
+        enum TokenisationWorkflow{
+            //----------------------------------------------------------------------------------------------------------------------------
+            //----------------------------------------------------------------------------------------------------------------------------
+            //6 coordinator
+            static func textFileToHashableSents(myConfig: TaggerConfig, pipeline: PipelineHelper
+            ) throws -> [HashableSentence]{
+                var internalSentList: [HashableSentence] = []
+                
+                let sentencesAsStrings = try SentencizationWorkflow.textFileToSentStrings(
+                    myConfig: myConfig
+                )
+                //    print("Got sents as strings")
+                internalSentList = try stringSentsToHashableSents(myConfig: myConfig,
+                                                                  sents: sentencesAsStrings,
+                                                                  pipeline: pipeline
+                )
+                //    print("got internal sentlist")
+                
+                internalSentList = internalSentList.filter { sentence in
+                    // keep only sentences that have at 1+ tokens with non whitespace chars
+                    let hasValidContent = sentence.tokens.contains { token in
+                        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+                        return !trimmed.isEmpty
+                    }
+                    return hasValidContent
+                }
+                return internalSentList
+            }
+
+            //                                                  Tokenisation functions
+            // 1, 2, . :: String -> [String]
+            // 3,4 :: [String] -> [HashableSent]
+            // 5. ::->> AttributedString
+
+            //1.
+            static func applyNaiveTokenisation(language: Language, myString: String) throws -> [String]{
+                guard ![.DE, .ANG].contains(language) else {
+                    throw PipelineError.ConfigurationError.languageMethodConflict(language: language)
+                }
+                
+                do {
+                    let input: String = myString
+                    //    var outputStrings: [String] = []
+                    var step1: [Substring] = []
+                    if [.FR, .FRO, .FRM].contains(language) {
+                        
+                        let replacements: [String: String] = [
+                            "jourd'hui": "jourdhui",
+                            "rud'homm": "rudhomm",
+                            "'":"' "
+                        ]
+                        let unreplacements: [String: String] = [
+                            "jourdhui": "jourd'hui",
+                            "rudhomm": "rud'homm"
+                        ]
+                        
+                        let unreplacePattern = unreplacements.keys.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
+                        let regexUnreplace = try! Regex(unreplacePattern)
+                        
+                        let literalPattern = replacements.keys.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
+                        let fullPattern = "(\(literalPattern))|([.?!]$)|([,;:])"
+                        let regex = try! Regex(fullPattern)
+                        
+                        let frResult = myString.replacing(regex) { match in
+                            let matchedText = String(match.0)
+                            if matchedText == "." && match.0 == myString.suffix(1) {
+                                return " ."
+                            }
+                            if let replacement = replacements[matchedText] {
+                                return replacement
+                            }
+                            // must be punctuation needing a leading space
+                            return " " + matchedText
+                        }
+                        var preSplit = frResult.replacingOccurrences(of: "  ", with: " ")
+                        
+                        preSplit = preSplit.replacing(regexUnreplace) { match in
+                            unreplacements[String(match.0)] ?? String(match.0)
+                        }
+                        step1 = preSplit.split(whereSeparator: { $0 == " " })
+                    }
+                    
+                    if language == .EN {
+                        step1 = input.split(whereSeparator: { $0 == " "})
+                    }
+                    
+                    return step1.map {String($0)}
+                } catch {
+                    throw PipelineError.IngestionError.retokenisationError
+                }
+            }
+            
+            //2 ultra simple tokenisation : spaces = only boundary
+            static func applySimplexTokenisation(inputText: String) -> [String] {
+                
+                let tokensRaw = inputText.split(separator: " ")
+                var tidyTokens: [String] = []
+                for token in tokensRaw {
+                    if token != ""{
+                        tidyTokens.append(String(token))
+                    }
+                }
+                return tidyTokens
+            }
+            
+            //3 -- this is a tokenisation function :: tokenise wiht NL
+            static func getTokenisedSentences(sents: [String], myConfig: TaggerConfig) -> [HashableSentence]{
+                let tagger = NLTagger(tagSchemes: [.tokenType]) // unit == tokenType ::>> TOKENISATION
+                let nlLang: NLLanguage
+                switch myConfig.parsingConfig.selectedLanguage {
+                    case .ANG, .ENM, .EN: nlLang = NLLanguage.english
+                case .FR, .FRM, .FRO: nlLang = NLLanguage.french
+                case .DE: nlLang = NLLanguage.german
+                }
+                var sentsOut: [HashableSentence] = []
+                
+                for (snum, sent) in sents.enumerated() {
+                    tagger.string = sent
+                    let myRange = sent.startIndex..<sent.endIndex
+                    tagger.setLanguage(nlLang, range: myRange)
+                    
+                    var currentToks: [String] = []
+                    tagger.enumerateTags(in: myRange, unit: .word, scheme: .tokenType, options: []){tag, range  in
+                        let newToken = String(sent[range]).trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !newToken.isEmpty  {
+                            currentToks.append(newToken)
+                        }
+                        return true
+                    }
+                    let doneSent = HashableSentence(id: String(snum), tokens: currentToks, conllMetas: [], uuidList: [])
+                    sentsOut.append(doneSent)
+                }
+                if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                    for sent in sentsOut{
+                        let printArray = Array(repeating: "#", count: 133).joined(separator: "")
+                        print(printArray)
+                        //            print("Sent :: \(sent.sentNum)")
+                        for (tnum, token) in sent.tokens.enumerated() {
+                            print("[\(tnum)]\t: \(token)")
+                        }
+                    }
+                }
+                return sentsOut
+            }
+            
+            //4
+            static func stringSentsToHashableSents(myConfig: TaggerConfig, sents: [String], pipeline: PipelineHelper) throws -> [HashableSentence]{
+                
+                var internalSentList: [HashableSentence] = []
+                switch myConfig.parsingConfig.tokenizingMethod {
+                    case .custom, .manual, .skip:
+                        if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                            print("using custom rules:: need to get Swift version of rules……")
+                        }
+                        break
+                        
+                    case .nltokeniser:
+                        if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                            print("calling getTokSents @ line 85")
+                            print("nltokeniser")
+                        }
+                        internalSentList = getTokenisedSentences(sents: sents, myConfig: myConfig)
+                        
+                    case .trained:
+                        switch myConfig.parsingConfig.modelArchitecture {
+                            case .distilbert, .camembert, .camembertav2, .roberta, .rnn:
+                                throw PipelineError.ConfigurationError.architectureConflict("string")
+                            case .cnnBiLSTM:
+                                // retokenize everything with model
+                                if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                                    print("sentencizing with trained")
+                                }
+                                if let success = pipeline as? CNNBiLSTMPipeline {
+                                    for sentence in sents {
+                                        let tokenisedSent = try success.tokenize(sentence)
+                                        internalSentList.append(contentsOf: tokenisedSent)
+                                    }
+                                }
+                        }
+                }
+                return internalSentList
+            }
+            
         }
 
     }
@@ -1022,7 +1463,7 @@ struct TaggerConfig{
         return fallback
     }
     
-    // mutating funcs :: 
+    // mutating funcs ::
     mutating func runResetters(){
         progressConfig.reset()
         // if in manual mode, don't reset the built sentences
