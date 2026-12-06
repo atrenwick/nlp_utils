@@ -644,35 +644,35 @@ import SwiftUI
 //
 //extension SentencizationHelper{
     //MARK: Uses Swiftui:: Binding
-enum SentencizationHelper{
-static func retokenisationEncapsulator(myConfig: TaggerConfig, pipeline: PipelineHelper, taggingInProgress: Binding<Bool>) throws -> [HashableSentence]{
-        
-        var sentencesAsStrings: [String] = []
-        
-        if myConfig.parsingConfig.runResentenciser {
-            sentencesAsStrings = myConfig.inputData.resentencizerOutputStrings
-        } else {
-            for sent in myConfig.inputData.allSentences{
-                sentencesAsStrings.append(sent.detokenised)
-            }
-        }
-        
-        let retokenisedSents = try TaggerConfig.ParsingConfig.TokenisationWorkflow.stringSentsToHashableSents(
-            myConfig: myConfig,
-            sents: sentencesAsStrings,
-            pipeline: pipeline,
-        )
-        
-        guard !retokenisedSents.isEmpty else {
-            taggingInProgress.wrappedValue = false
-            throw PipelineError.IngestionError.retokenisationError
-        }
-        
-        return retokenisedSents
-    }
+//enum SentencizationHelper{
+//static func retokenisationEncapsulator(myConfig: TaggerConfig, pipeline: PipelineHelper, taggingInProgress: Binding<Bool>) throws -> [HashableSentence]{
+//        
+//        var sentencesAsStrings: [String] = []
+//        
+//        if myConfig.parsingConfig.runResentenciser {
+//            sentencesAsStrings = myConfig.inputData.resentencizerOutputStrings
+//        } else {
+//            for sent in myConfig.inputData.allSentences{
+//                sentencesAsStrings.append(sent.detokenised)
+//            }
+//        }
+//        
+//        let retokenisedSents = try TaggerConfig.ParsingConfig.TokenisationWorkflow.stringSentsToHashableSents(
+//            myConfig: myConfig,
+//            sents: sentencesAsStrings,
+//            pipeline: pipeline,
+//        )
+//        
+//        guard !retokenisedSents.isEmpty else {
+//            taggingInProgress.wrappedValue = false
+//            throw PipelineError.IngestionError.retokenisationError
+//        }
+//        
+//        return retokenisedSents
+//    }
 
     
-}
+//}
 
 // FOundation + NL + SwiftUI
 
@@ -698,145 +698,145 @@ extension MarkedupString {    // 5 : markup for UI
 }
 
 
-enum PostPipelineWorkflow{
-    //----------------------------------------------------------------------------------------------------------------------------
-    //                                                  encapsulation of run inputs, outputs
-    //----------------------------------------------------------------------------------------------------------------------------
-    //----------------------------------------------------------------------------------------------------------------------------
-    //MARK: settings updaters
-    //MARK: Uses Swiftui:: Bindable
-    static func makeTidyRunOutput(myConfig: TaggerConfig, pipelineRequest: PipelineBuildRequest, model: AppModel ) -> RunOutput {
-        @Bindable var model = model
-        var newRunNumber: Int = model.runNum
-        newRunNumber += 1
-        model.runNum = newRunNumber
-        let runID = myConfig.outputData.safeHeaderAttribs.runID
-        let processingStatus = myConfig.progressConfig.processingStatus
-        let exportContent = TaggerConfig.ExportConfig.GeneralOutputMakingWorkflow.makeExportContent(
-            headers: myConfig.outputData.safeHeaderAttribs,
-            sents: myConfig.outputData.outSents,
-            exportFormat: myConfig.exportConfig.selectedExportFormat,
-            includeConllSentText: myConfig.exportConfig.includeConllSentText,
-            processingStatus: processingStatus
-        )
-//        print("export content as made @ 1228 :: count == \(exportContent.count)")
-//        print("@lin819, maxLenWords == \(myConfig.parsingConfig.maxWords) and max SeqLen == \(myConfig.parsingConfig.maxSeqLen)")
-        let runData: RunData = RunData(
-            runID: runID,
-            sents: myConfig.outputData.outSents,
-            exportContent: exportContent
-        )
-        
-        let runMetas = TaggerConfig.ExportConfig.WritingWorkflow.saveFileToChosenLocation(
-            myConfig: myConfig,
-            exportContent: exportContent,
-            pipelineRequest: pipelineRequest,
-            runID: runID,
-            processingStatus: processingStatus
-        )
-        
-        let runOutput = RunOutput(
-            num: newRunNumber,
-            runID: runID,
-            runData: runData,
-            runMetas: runMetas
-        )
-        return runOutput
-    }
-    
-    static func postprocessSentence(sentence: HashableSentence, parsedTokens: [Token] )->Sentence{
-        
-        let mySent: Sentence = Sentence(
-            sentID: sentence.id,
-            conllData: parsedTokens,
-            conllMetas:  []
-        )
-        return mySent
-    }
-    
-    static func postprocessErrorSent(sentResult: OnSentResult) -> OutputError {
-        let errorType = sentResult.resultType
-        let sentence = sentResult.sentence
-        var tokCount: Int
-        var subTokCount: Int
-        
-        switch errorType {
-        case .empty:
-            tokCount = 0
-            subTokCount = 0
-        case .tooManyWords:
-            tokCount = sentence.tokens.count
-            subTokCount = -1
-        case .tooManySubtoks, .success:
-            tokCount = sentence.tokens.count
-            subTokCount = sentResult.subtokCount
-        case .otherError:
-            tokCount = sentence.tokens.count > 0 ? sentence.tokens.count : -2
-            subTokCount = sentResult.subtokCount > 0 ? sentResult.subtokCount : -2
-        }
-        
-        return OutputError(
-            sentence: sentence,
-            tokCount: tokCount,
-            subtokCount: subTokCount,
-            errorType: errorType
-        )
-    }
-}
+//enum PostPipelineWorkflow{
+//    //----------------------------------------------------------------------------------------------------------------------------
+//    //                                                  encapsulation of run inputs, outputs
+//    //----------------------------------------------------------------------------------------------------------------------------
+//    //----------------------------------------------------------------------------------------------------------------------------
+//    //MARK: settings updaters
+//    //MARK: Uses Swiftui:: Bindable
+//    static func makeTidyRunOutput(myConfig: TaggerConfig, pipelineRequest: PipelineBuildRequest, model: AppModel ) -> RunOutput {
+//        @Bindable var model = model
+//        var newRunNumber: Int = model.runNum
+//        newRunNumber += 1
+//        model.runNum = newRunNumber
+//        let runID = myConfig.outputData.safeHeaderAttribs.runID
+//        let processingStatus = myConfig.progressConfig.processingStatus
+//        let exportContent = TaggerConfig.ExportConfig.GeneralOutputMakingWorkflow.makeExportContent(
+//            headers: myConfig.outputData.safeHeaderAttribs,
+//            sents: myConfig.outputData.outSents,
+//            exportFormat: myConfig.exportConfig.selectedExportFormat,
+//            includeConllSentText: myConfig.exportConfig.includeConllSentText,
+//            processingStatus: processingStatus
+//        )
+////        print("export content as made @ 1228 :: count == \(exportContent.count)")
+////        print("@lin819, maxLenWords == \(myConfig.parsingConfig.maxWords) and max SeqLen == \(myConfig.parsingConfig.maxSeqLen)")
+//        let runData: RunData = RunData(
+//            runID: runID,
+//            sents: myConfig.outputData.outSents,
+//            exportContent: exportContent
+//        )
+//        
+//        let runMetas = TaggerConfig.ExportConfig.WritingWorkflow.saveFileToChosenLocation(
+//            myConfig: myConfig,
+//            exportContent: exportContent,
+//            pipelineRequest: pipelineRequest,
+//            runID: runID,
+//            processingStatus: processingStatus
+//        )
+//        
+//        let runOutput = RunOutput(
+//            num: newRunNumber,
+//            runID: runID,
+//            runData: runData,
+//            runMetas: runMetas
+//        )
+//        return runOutput
+//    }
+//    
+//    static func postprocessSentence(sentence: HashableSentence, parsedTokens: [Token] )->Sentence{
+//        
+//        let mySent: Sentence = Sentence(
+//            sentID: sentence.id,
+//            conllData: parsedTokens,
+//            conllMetas:  []
+//        )
+//        return mySent
+//    }
+//    
+//    static func postprocessErrorSent(sentResult: OnSentResult) -> OutputError {
+//        let errorType = sentResult.resultType
+//        let sentence = sentResult.sentence
+//        var tokCount: Int
+//        var subTokCount: Int
+//        
+//        switch errorType {
+//        case .empty:
+//            tokCount = 0
+//            subTokCount = 0
+//        case .tooManyWords:
+//            tokCount = sentence.tokens.count
+//            subTokCount = -1
+//        case .tooManySubtoks, .success:
+//            tokCount = sentence.tokens.count
+//            subTokCount = sentResult.subtokCount
+//        case .otherError:
+//            tokCount = sentence.tokens.count > 0 ? sentence.tokens.count : -2
+//            subTokCount = sentResult.subtokCount > 0 ? sentResult.subtokCount : -2
+//        }
+//        
+//        return OutputError(
+//            sentence: sentence,
+//            tokCount: tokCount,
+//            subtokCount: subTokCount,
+//            errorType: errorType
+//        )
+//    }
+//}
 
 
-enum PrintWorkflow{
-    // MARK: - Printing
-    //----------------------------------------------------------------------------------------------------------------------------
-    //----------------------------------------------------------------------------------------------------------------------------
-    //                                                  Print to console : for dev
-    //----------------------------------------------------------------------------------------------------------------------------
-    //----------------------------------------------------------------------------------------------------------------------------
-    //1. print JSON errror info to console
-    // 2. Print from print to conllSents to console, specific macOS file
-    // 3. print conll form of sentences on output, before calling mainActor
-    //1.
-    static func printJSONError(_ error: Error) {
-        let nsError = error as NSError
-        print("Domain:", nsError.domain)
-        print("Code:", nsError.code)
-        if let debug = nsError.userInfo["NSDebugDescription"] {
-            print("Debug:", debug)
-        }
-        if let path = nsError.userInfo["NSJSONSerializationErrorIndex"] {
-            print("Index:", path)
-        }
-    }
-    
-    //3
-    //MARK: Uses Swiftui:: Binding
-    static func dumpDetailsForRunExplicit(myConfig: TaggerConfig, taggingInProgress:Binding<Bool>) throws  {
-        guard myConfig.outputData.outSents.count > 0 else {
-            taggingInProgress.wrappedValue = false
-            throw PipelineError.ProcessingError.noRunOutput
-        }
-        
-        if myConfig.parsingConfig.verbosity.rawValue > 1 {
-            print("Printing conllRaw")
-            print(myConfig.outputData.outSents.generateXMLsentences())
-                    print(myConfig.outputData.outSents.generateExportText())
-            if let printPath = myConfig.exportConfig.targetFolderURL?.path(){
-                print(printPath)
-            } else {
-                print("Problem with print path from URL 274")
-            }
-            print("output name = \(myConfig.exportConfig.fileName)")
-            print("Main actor done, running function 277")
-        }
-    }
-    //not called
-    static func dumpScalars(_ text: String, maxChars: Int = 50) {
-        // called in runTest() function
-        for scalar in text.unicodeScalars.prefix(maxChars) {
-            print("\(scalar) -> \(scalar.value)")
-        }
-    }
-}
+//enum PrintWorkflow{
+//    // MARK: - Printing
+//    //----------------------------------------------------------------------------------------------------------------------------
+//    //----------------------------------------------------------------------------------------------------------------------------
+//    //                                                  Print to console : for dev
+//    //----------------------------------------------------------------------------------------------------------------------------
+//    //----------------------------------------------------------------------------------------------------------------------------
+//    //1. print JSON errror info to console
+//    // 2. Print from print to conllSents to console, specific macOS file
+//    // 3. print conll form of sentences on output, before calling mainActor
+//    //1.
+//    static func printJSONError(_ error: Error) {
+//        let nsError = error as NSError
+//        print("Domain:", nsError.domain)
+//        print("Code:", nsError.code)
+//        if let debug = nsError.userInfo["NSDebugDescription"] {
+//            print("Debug:", debug)
+//        }
+//        if let path = nsError.userInfo["NSJSONSerializationErrorIndex"] {
+//            print("Index:", path)
+//        }
+//    }
+//    
+//    //3
+//    //MARK: Uses Swiftui:: Binding
+//    static func dumpDetailsForRunExplicit(myConfig: TaggerConfig, taggingInProgress:Binding<Bool>) throws  {
+//        guard myConfig.outputData.outSents.count > 0 else {
+//            taggingInProgress.wrappedValue = false
+//            throw PipelineError.ProcessingError.noRunOutput
+//        }
+//        
+//        if myConfig.parsingConfig.verbosity.rawValue > 1 {
+//            print("Printing conllRaw")
+//            print(myConfig.outputData.outSents.generateXMLsentences())
+//                    print(myConfig.outputData.outSents.generateExportText())
+//            if let printPath = myConfig.exportConfig.targetFolderURL?.path(){
+//                print(printPath)
+//            } else {
+//                print("Problem with print path from URL 274")
+//            }
+//            print("output name = \(myConfig.exportConfig.fileName)")
+//            print("Main actor done, running function 277")
+//        }
+//    }
+//    //not called
+//    static func dumpScalars(_ text: String, maxChars: Int = 50) {
+//        // called in runTest() function
+//        for scalar in text.unicodeScalars.prefix(maxChars) {
+//            print("\(scalar) -> \(scalar.value)")
+//        }
+//    }
+//}
 
 //                                                  end of main functions; experimental moved to function_dev
 //----------------------------------------------------------------------------------------------------------------------------

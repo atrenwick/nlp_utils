@@ -143,10 +143,10 @@ class AppModel {
             case .success:
                 print("successful parse, adding to model.myconfig.outputdata.outsents")
                 myConfig.outputData.outSents.append(
-                    PostPipelineWorkflow.postprocessSentence(sentence: sentResult.sentence, parsedTokens: sentResult.decoded)
+                    TaggerConfig.PostPipelineWorkflow.postprocessSentence(sentence: sentResult.sentence, parsedTokens: sentResult.decoded)
                 )
             default:
-                myConfig.outputData.outErrors.append(PostPipelineWorkflow.postprocessErrorSent(sentResult: sentResult))
+                myConfig.outputData.outErrors.append(TaggerConfig.PostPipelineWorkflow.postprocessErrorSent(sentResult: sentResult))
                 print("error handled")
         }
         if myConfig.parsingConfig.verbosity.rawValue > 1 { print("awaitng mainactor line 237") }
@@ -274,10 +274,6 @@ class AppModel {
         }
         return pipeline
     }
-    
-    
-
-    
 
     enum OutputFunctions{
     static func consolidateRunsToXML(runs: [RunOutput]){
@@ -285,6 +281,7 @@ class AppModel {
         var consolidatedTokens: [ConsolidatedToken] = []
         for (runNum, run) in runs.enumerated(){
             // process sent
+            let key = "\(run.runMetas.safeHeaderAttribs.modelArchitecture)_\(run.runMetas.treebank)"
             var currentSentID: String = ""
             for sent in run.runData.sents{
                 if runNum == 0 {
@@ -301,24 +298,17 @@ class AppModel {
                     var headData: [ConsolidatedAnnotationData] = []
                     var deprelData: [ConsolidatedAnnotationData] = []
                     if runNum == 0 {
-                        // do this to add token
-                        let key = "\(run.runMetas.safeHeaderAttribs.modelArchitecture)_\(run.runMetas.treebank)"
                         tokid = token.tokid
                         form = token.form
                         unwrappedUUID = token.preservedUUID ?? "_"
-                        posData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
-                        lemmaData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
-                        featsData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
-                        headData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
-                        deprelData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
-                    } else {
-                        let key = "\(run.runMetas.safeHeaderAttribs.modelArchitecture)_\(run.runMetas.treebank)"
-                        posData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
-                        lemmaData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
-                        featsData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
-                        headData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
-                        deprelData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
                     }
+                    posData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
+                    lemmaData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.lemma))
+                    featsData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.feats))
+                    headData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.head))
+                    deprelData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.deprel))
+
+                    // do this to add token
                     consolidatedTokens.append(
                         ConsolidatedToken(
                             tokid: tokid,
@@ -393,6 +383,7 @@ class AppModel {
             currentToken.appendAnnotations(conllDataToken: token, runDesc: runDesc, annotation: thisAnnotation)
         }
         return currentToken
+
     }
     
     static func processOneSentence(sentToTokDict: Dictionary<String,[String:ConsolidatedToken]>, sent: Sentence, runDesc: String) -> (Dictionary<String,ConsolidatedToken>, String) {
