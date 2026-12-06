@@ -99,7 +99,6 @@ struct TaggerConfig{
                 }
             }
         }
-
     }
     
     struct ParsingConfig{
@@ -120,7 +119,6 @@ struct TaggerConfig{
         var priLemSource: LemmaSource
         var secLemSource: LemmaSource
         var getSecLems: Bool
-        //        var runExplicit: Bool
         var loadingStatusMessage: String
         var loadingProgress: Double
         var loadingComplete: Bool
@@ -439,7 +437,6 @@ struct TaggerConfig{
                 
                 return allSentences
             }
-            
         }
 
         enum xmlParsingWorkflow{
@@ -471,7 +468,6 @@ struct TaggerConfig{
                     }
                 }
                 return delegate.results
-                
             }
         }
         // FOundaiton + NaturalLanguage
@@ -496,8 +492,6 @@ struct TaggerConfig{
             //    }
             //    return returnObject
             //    }
-            //
-
 
             //----------------------------------------------------------------------------------------------------------------------------
             //----------------------------------------------------------------------------------------------------------------------------
@@ -530,7 +524,6 @@ struct TaggerConfig{
                 test2 = test2.replacing(RegexStash.blobToSents.overzealousPattern){ match in "U.S. " }
                 
                 let chunks = test2.components(separatedBy: "_EOS_")
-                
                 let validChunks = chunks.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                 if myConfig.parsingConfig.verbosity.rawValue > 1 {
                     for (num, chunk) in validChunks.enumerated() {
@@ -541,8 +534,8 @@ struct TaggerConfig{
                 }
                 return validChunks
             }
-            //2
             
+            //2
             static func getSentencesWithNL(text: String, myConfig: TaggerConfig)-> [String]{
                 let tokenizer = NLTokenizer(unit: .sentence) // unit == sentences ::>> SENTENCISATION
                 let nlLang: NLLanguage
@@ -611,7 +604,6 @@ struct TaggerConfig{
                         var currentSent: [String] = []
                         let list1 = [".", "?", "!"]
                         for (_, tok) in tempTokList.enumerated(){
-                            
                             
                             // 1. Check if it ends with any item in list1
                             if let _ = list1.first(where: { tok.form.hasSuffix($0) }) {
@@ -728,7 +720,6 @@ struct TaggerConfig{
                 }
             }
         }
-
 
         enum TokenisationWorkflow{
             //----------------------------------------------------------------------------------------------------------------------------
@@ -912,11 +903,9 @@ struct TaggerConfig{
                 }
                 return internalSentList
             }
-            
         }
 
     }
-    
     struct ExportConfig{
         var fileName: String
         var targetFolderURL: URL?
@@ -945,6 +934,7 @@ struct TaggerConfig{
             self.includeConllSentText = TaggerConfig.resolveBool(passed: includeConllSentText, key: "includeConllSentTextDefault", default: true )
             self.getsubtokens = TaggerConfig.resolveBool(passed: getsubtokens, key: "getsubtokensDefault", default: true )
         }
+        
         enum GeneralOutputMakingWorkflow{
             // MARK: - Agnostic output making
             //----------------------------------------------------------------------------------------------------------------------------
@@ -1142,7 +1132,6 @@ struct TaggerConfig{
                 <body>
                 <p>        
                 """
-                    
                 return xmlHeader
             }
         }
@@ -1220,9 +1209,7 @@ struct TaggerConfig{
                     )
                     exportStatusMessage = "Successfully exported to"
                     if let savedURL {
-                        if myConfig.parsingConfig.verbosity.rawValue > 1{
-                            print("Line 685: \(savedURL)")
-                        }
+                        if myConfig.parsingConfig.verbosity.rawValue > 1{ print("Line 685: \(savedURL)") }
                         exportStatusMessage += "\(savedURL.lastPathComponent)"
                         if myConfig.parsingConfig.verbosity.rawValue > 1 {print (exportStatusMessage) }
                     }
@@ -1232,9 +1219,7 @@ struct TaggerConfig{
                         print("return 690: \(exportStatusMessage)")
                     }
                 }
-                if myConfig.parsingConfig.verbosity.rawValue > 1{
-                    print("return 694: ")
-                }
+                if myConfig.parsingConfig.verbosity.rawValue > 1 { print("return 694: ") }
                 
                 return RunMetas(
                     runID: runID,
@@ -1274,9 +1259,8 @@ struct TaggerConfig{
                 print("Wrote file to: \(url)")
             }
         }
-        
-
     }
+        
     struct ProgressConfig{
         var appleProgress: Progress
         var progressBarStyle: ProgressBarStyle
@@ -1289,6 +1273,7 @@ struct TaggerConfig{
         var loadTotalCount: Int
         var loadedCount: Int
         var loadingComplete: Bool
+        var taggingInProgress: Bool
         var interruptRequested: Bool
         var exitCondition: String
         var processingStatus: ProcessingStatus
@@ -1302,6 +1287,7 @@ struct TaggerConfig{
             totalCount: Int? = nil,
             hasStarted: Bool? = nil,
             loadTotalCount: Int? = nil,
+            taggingInProgress: Bool? = nil,
             loadedCount: Int? = nil,
             loadingComplete: Bool? = nil,
             interruptRequested: Bool? = nil,
@@ -1318,11 +1304,13 @@ struct TaggerConfig{
             self.hasStarted = false
             self.loadTotalCount = 0
             self.loadedCount = 0
+            self.taggingInProgress = false
             self.loadingComplete = false
             self.exitCondition = "X"
             self.interruptRequested = false
             self.processingStatus = ProcessingStatus.notstarted
         }
+        
         mutating func reset(){
             self.appleProgress = Progress(totalUnitCount: 1)
             self.startTime = nil
@@ -1334,11 +1322,12 @@ struct TaggerConfig{
             self.loadTotalCount = 0
             self.loadedCount = 0
             self.loadingComplete = false
+            self.taggingInProgress = false
             self.exitCondition = "X"
             self.interruptRequested = false
             self.processingStatus = ProcessingStatus.notstarted
         }
-
+        
         mutating func handlePipelineErrorAlerts(error: Error){
             print(type(of: error))
             switch error {
@@ -1362,6 +1351,57 @@ struct TaggerConfig{
                     alertMessage = "XML Parsing error : No valid XML to parse"
                 default:
                     alertMessage = error.localizedDescription
+            }
+        }
+        //        enum PrintWorkflow{ isn't an enum anymore
+        //    // MARK: - Printing
+        //    //----------------------------------------------------------------------------------------------------------------------------
+        //    //----------------------------------------------------------------------------------------------------------------------------
+        //    //                                                  Print to console : for dev
+        //    //----------------------------------------------------------------------------------------------------------------------------
+        //    //----------------------------------------------------------------------------------------------------------------------------
+        //    //1. print JSON errror info to console
+        //    // 2. Print from print to conllSents to console, specific macOS file
+        //    // 3. print conll form of sentences on output, before calling mainActor
+        //    //1.
+            static func printJSONError(_ error: Error) {
+                let nsError = error as NSError
+                print("Domain:", nsError.domain)
+                print("Code:", nsError.code)
+                if let debug = nsError.userInfo["NSDebugDescription"] {
+                    print("Debug:", debug)
+                }
+                if let path = nsError.userInfo["NSJSONSerializationErrorIndex"] {
+                    print("Index:", path)
+                }
+            }
+        //
+        //    //3
+        //    //MARK: Uses Swiftui:: Binding
+        mutating func dumpDetailsForRunExplicit(myConfig: TaggerConfig, taggingInProgress: Bool) throws  {
+            guard myConfig.outputData.outSents.count > 0 else {
+                self.taggingInProgress = false
+                throw PipelineError.ProcessingError.noRunOutput
+            }
+            
+            if myConfig.parsingConfig.verbosity.rawValue > 1 {
+                print("Printing conllRaw")
+                print(myConfig.outputData.outSents.generateXMLsentences())
+                print(myConfig.outputData.outSents.generateExportText())
+                if let printPath = myConfig.exportConfig.targetFolderURL?.path(){
+                    print(printPath)
+                } else {
+                    print("Problem with print path from URL 274")
+                }
+                print("output name = \(myConfig.exportConfig.fileName)")
+                print("Main actor done, running function 277")
+            }
+        }
+        //not called
+        static func dumpScalars(_ text: String, maxChars: Int = 50) {
+            // called in runTest() function
+            for scalar in text.unicodeScalars.prefix(maxChars) {
+                print("\(scalar) -> \(scalar.value)")
             }
         }
     }
@@ -1392,7 +1432,6 @@ struct TaggerConfig{
             self = Self()
         }
     }
-    
     struct OutputData{
         var allRunOutputs: [RunOutput] = []
         var outputString: String = ""
@@ -1476,6 +1515,31 @@ struct TaggerConfig{
         outputData.reset() // full reinit
         print("Running resetters")
     }
+    
+    mutating func retokenisationEncapsulator(myConfig: TaggerConfig, pipeline: PipelineHelper, taggingInProgress: Bool) throws -> [HashableSentence]{
+            
+            var sentencesAsStrings: [String] = []
+            
+            if myConfig.parsingConfig.runResentenciser {
+                sentencesAsStrings = myConfig.inputData.resentencizerOutputStrings
+            } else {
+                for sent in myConfig.inputData.allSentences{
+                    sentencesAsStrings.append(sent.detokenised)
+                }
+            }
+            
+            let retokenisedSents = try TaggerConfig.ParsingConfig.TokenisationWorkflow.stringSentsToHashableSents(
+                myConfig: myConfig,
+                sents: sentencesAsStrings,
+                pipeline: pipeline
+            )
+            
+            guard !retokenisedSents.isEmpty else {
+                progressConfig.taggingInProgress = false
+                throw PipelineError.IngestionError.retokenisationError
+            }
+            return retokenisedSents
+        }
     
     mutating func updateSelectedLanguage(){
         if inputConfig.detectLanguage {
@@ -1572,5 +1636,90 @@ struct TaggerConfig{
     
     func makePipeKey() -> String {
         return [parsingConfig.modelArchitecture.keyChunk, parsingConfig.selectedLanguage.keyChunk, parsingConfig.selectedTreebank.keyChunk].joined(separator: "-")
+    }
+    
+    enum PostPipelineWorkflow {
+        //----------------------------------------------------------------------------------------------------------------------------
+        //                                                  encapsulation of run inputs, outputs
+        //----------------------------------------------------------------------------------------------------------------------------
+        //----------------------------------------------------------------------------------------------------------------------------
+        //MARK: settings updaters
+        //MARK: Uses Swiftui:: Bindable
+        static func makeTidyRunOutput(myConfig: TaggerConfig, pipelineRequest: PipelineBuildRequest, model: AppModel ) -> RunOutput {
+
+            var newRunNumber: Int = model.runNum
+            newRunNumber += 1
+            model.runNum = newRunNumber
+            let runID = myConfig.outputData.safeHeaderAttribs.runID
+            let processingStatus = myConfig.progressConfig.processingStatus
+            let exportContent = TaggerConfig.ExportConfig.GeneralOutputMakingWorkflow.makeExportContent(
+                headers: myConfig.outputData.safeHeaderAttribs,
+                sents: myConfig.outputData.outSents,
+                exportFormat: myConfig.exportConfig.selectedExportFormat,
+                includeConllSentText: myConfig.exportConfig.includeConllSentText,
+                processingStatus: processingStatus
+            )
+    //        print("export content as made @ 1228 :: count == \(exportContent.count)")
+    //        print("@lin819, maxLenWords == \(myConfig.parsingConfig.maxWords) and max SeqLen == \(myConfig.parsingConfig.maxSeqLen)")
+            let runData: RunData = RunData(
+                runID: runID,
+                sents: myConfig.outputData.outSents,
+                exportContent: exportContent
+            )
+            
+            let runMetas = TaggerConfig.ExportConfig.WritingWorkflow.saveFileToChosenLocation(
+                myConfig: myConfig,
+                exportContent: exportContent,
+                pipelineRequest: pipelineRequest,
+                runID: runID,
+                processingStatus: processingStatus
+            )
+            
+            let runOutput = RunOutput(
+                num: newRunNumber,
+                runID: runID,
+                runData: runData,
+                runMetas: runMetas
+            )
+            return runOutput
+        }
+        
+        static func postprocessSentence(sentence: HashableSentence, parsedTokens: [Token] )->Sentence{
+            let mySent: Sentence = Sentence(
+                sentID: sentence.id,
+                conllData: parsedTokens,
+                conllMetas:  []
+            )
+            return mySent
+        }
+        
+        static func postprocessErrorSent(sentResult: OnSentResult) -> OutputError {
+            let errorType = sentResult.resultType
+            let sentence = sentResult.sentence
+            var tokCount: Int
+            var subTokCount: Int
+            
+            switch errorType {
+            case .empty:
+                tokCount = 0
+                subTokCount = 0
+            case .tooManyWords:
+                tokCount = sentence.tokens.count
+                subTokCount = -1
+            case .tooManySubtoks, .success:
+                tokCount = sentence.tokens.count
+                subTokCount = sentResult.subtokCount
+            case .otherError:
+                tokCount = sentence.tokens.count > 0 ? sentence.tokens.count : -2
+                subTokCount = sentResult.subtokCount > 0 ? sentResult.subtokCount : -2
+            }
+            
+            return OutputError(
+                sentence: sentence,
+                tokCount: tokCount,
+                subtokCount: subTokCount,
+                errorType: errorType
+            )
+        }
     }
 }

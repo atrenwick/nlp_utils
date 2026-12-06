@@ -118,7 +118,7 @@ extension MainTagProcessHelper{
         model.currentStatus = try resentenciseOnRequest(allSentences: allSentences)
         if let retokOutput = try retokeniseOnRequest(
             pipeline: pipeline,
-            taggingInProgress: Bindable(mainViewParams).taggingInProgress
+            taggingInProgress: model.myConfig.progressConfig.taggingInProgress
         ){
             allSentences = retokOutput.allSents
             model.currentStatus = retokOutput.currentStatus
@@ -230,7 +230,7 @@ extension MainTagProcessHelper{
     }
 
     
-    func retokeniseOnRequest(pipeline: PipelineHelper, taggingInProgress: Binding<Bool>) throws -> RetokHelper? {
+    func retokeniseOnRequest(pipeline: PipelineHelper, taggingInProgress: Bool) throws -> RetokHelper? {
         var allSentences: [HashableSentence]
         //MARK: run retokeniser if required/requested
         if model.myConfig.inputConfig.inputFileType != .txt && model.myConfig.parsingConfig.runRetokeniser && [TokenizingMethod.nltokeniser, TokenizingMethod.trained].contains(model.myConfig.parsingConfig.tokenizingMethod) {
@@ -238,7 +238,7 @@ extension MainTagProcessHelper{
             if model.myConfig.parsingConfig.verbosity.rawValue > 1 {
                 print("Retokenising")
             }
-            allSentences = try SentencizationHelper.retokenisationEncapsulator(
+            allSentences = try model.myConfig.retokenisationEncapsulator(
                 myConfig: model.myConfig,
                 pipeline: pipeline,
                 taggingInProgress: taggingInProgress
@@ -291,11 +291,11 @@ extension MainTagProcessHelper{
         if model.myConfig.parsingConfig.verbosity.rawValue > 1 {
             print("exit condition == \(model.myConfig.progressConfig.exitCondition)")
         }
-        try PrintWorkflow.dumpDetailsForRunExplicit(
+        try model.myConfig.progressConfig.dumpDetailsForRunExplicit(
             myConfig: model.myConfig,
-            taggingInProgress: Bindable(mainViewParams).taggingInProgress
+            taggingInProgress: model.myConfig.progressConfig.taggingInProgress
         )
-        model.runOutput = PostPipelineWorkflow
+        model.runOutput = TaggerConfig.PostPipelineWorkflow
             .makeTidyRunOutput(myConfig: model.myConfig, pipelineRequest: pipelineRequest, model: model)
     }
     func sentenceTaggingMainActorSuccess(){
@@ -306,7 +306,7 @@ extension MainTagProcessHelper{
     func processOneSentence(sentence: HashableSentence, sentCount: Int, interruptSignalled: Bool, pipeline: PipelineHelper, pipelineRequest: PipelineBuildRequest) async throws -> String{
         print(sentCount)
         if !interruptSignalled{
-            //                        if model.myConfig.parsingConfig.runExplicit { print("processing line 232") }
+            // if model.myConfig.parsingConfig.runExplicit { print("processing line 232") }
             mainViewParams.currentStatus = "Ready to tag"
             var sentResult: OnSentResult?
             if let bertDerivedPipe = pipeline as? BERTderivedPipelineHelper{

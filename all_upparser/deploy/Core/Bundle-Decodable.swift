@@ -46,7 +46,7 @@ extension Bundle {
             let localData = Data(data)
             return try decoder.decode(T.self, from: localData)
         } catch let error {
-            PrintWorkflow.printJSONError(error)
+            TaggerConfig.ProgressConfig.printJSONError(error)
             throw PipelineError.LoadingError.fileLoadError
             }
     }
@@ -73,7 +73,7 @@ extension Bundle {
             do {
                 let _ = try JSONSerialization.jsonObject(with: data)
             } catch {
-                PrintWorkflow.printJSONError(error)
+                TaggerConfig.ProgressConfig.printJSONError(error)
             }
             
         } catch DecodingError.typeMismatch(_, let context){
@@ -84,7 +84,7 @@ extension Bundle {
                 let _ = try JSONSerialization.jsonObject(with: data)
             }
             catch {
-                PrintWorkflow.printJSONError(error)
+                TaggerConfig.ProgressConfig.printJSONError(error)
             }
             
         } catch DecodingError.valueNotFound(let type, let context){
@@ -93,14 +93,14 @@ extension Bundle {
                 let _ = try JSONSerialization.jsonObject(with: data)
             }
             catch {
-                PrintWorkflow.printJSONError(error)
+                TaggerConfig.ProgressConfig.printJSONError(error)
             }
         } catch DecodingError.dataCorrupted(let context){
             fatalError("Failed to decode file \(file) : the file is not valid JSON:: \(context)")
             do {
                 let _ = try JSONSerialization.jsonObject(with: data)
             } catch {
-                PrintWorkflow.printJSONError(error)
+                TaggerConfig.ProgressConfig.printJSONError(error)
             }
         } catch {
             fatalError("Failed to decode \(file) : \(error.localizedDescription)")
