@@ -39,7 +39,6 @@ class AppModel {
     @ObservationIgnored
     let pipelineCache = PipelineCache()
     
-    
     /// 1. Array of missing configuration items
     var missingReqs: [String] {
         var missing: [String] = []
@@ -332,31 +331,7 @@ class AppModel {
         }
     }
     
-    static func processRunPair(run1: RunOutput, run2: RunOutput)-> [ComparisonElement] {
-        var internalResults: [ComparisonElement] = []
-        for (sent1, sent2) in zip(run1.runData.sents, run2.runData.sents){
-            for (token1, token2) in zip(sent1.conllData, sent2.conllData){
-                internalResults.append(
-                    ComparisonElement(
-                        uuid: token1.unwrappedUUID,
-                        tokID: String(token1.tokid),
-                        form: token1.form,
-                        pos1: token1.upos == "_" ? token1.xpos : token1.upos,
-                        pos2: token2.upos == "_" ? token2.xpos : token2.upos,
-                        lemma1: token1.lemma,
-                        lemma2: token2.lemma,
-                        feats1: token1.feats,
-                        feats2: token2.feats,
-                        deprel1: token1.deprel,
-                        deprel2: token2.deprel,
-                        head1: token1.head,
-                        head2: token2.head,
-                    )
-                )
-            }
-        }
-        return internalResults
-    }
+    
 
     
     

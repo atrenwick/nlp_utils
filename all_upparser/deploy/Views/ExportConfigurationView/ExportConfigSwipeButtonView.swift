@@ -8,11 +8,10 @@ import SwiftUI
 
 struct ExportConfigSwipeButtonView: View & ExportHelper {
     @Environment(AppModel.self) internal var model
-    
-    @State var alertMessage: String?
-    @State var hasAppeared: Bool = true
-    @State var fileToView: URL?
-    
+    @State var hasAppeared: Bool = true //for protocol conformance
+    @State var fileToView: URL? //for protocol conformance
+    @State var alertMessage: String? //for protocol conformance
+
     let generator: UIImpactFeedbackGenerator
     var body: some View {
         HStack{

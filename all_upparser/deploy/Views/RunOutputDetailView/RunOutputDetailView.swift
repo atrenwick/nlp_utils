@@ -9,24 +9,23 @@ import SwiftUI
 struct RunOutputDetailView: View, ExportHelper {
     @Environment(\.openURL) var openURL
     @Environment(AppModel.self) internal var model
-    
+
     @Binding var run: RunOutput
-    @State var hasAppeared: Bool = false
-    @State var fileToView: URL? =   nil
+    @State var hasAppeared: Bool = true //for protocol conformance
+    @State var fileToView: URL? =   nil // only needs to exist in UI?????
     @State var alertMessage: String?
-    @State var additionalExportFormat: ExportFormat = .conll
-    @State var savedURL: URL?
     
     var body: some View {
+        @Bindable var model = model
         NavigationStack{
             Form{
                 RunOutputDetailMainContentView(run: run, fileToView: fileToView)
                 RunOutputDetailAdditionalExportView(
-                    additionalExportFormat: $additionalExportFormat,
+                    additionalExportFormat: $model.myConfig.exportConfig.additionalExportFormat,
                     alertMessage: $alertMessage,
                     run: run
                 )
-                RunOutputDetailMakeDictSectionView(run: run, savedURL: $savedURL)
+                RunOutputDetailMakeDictSectionView(run: run, savedURL: $model.myConfig.exportConfig.savedURL)
             }
             .toolbar{
                 ToolbarItem(placement: .topBarTrailing) {

@@ -18,6 +18,7 @@ struct TaggerConfig{
     var inputData: InputData
     var outputData : OutputData
     var viewSettings: ViewSettings
+    var taggingCompModel: TaggingComparisonModel
     
     struct InputConfig{
         var inputFileType: InputFileType
@@ -61,6 +62,20 @@ struct TaggerConfig{
             //  4. test instantiate pipeline.
             //  5. dump scalars : can be used to dump logits
             // 2 starting points for data ingestion in pipeline: read from inside, outside bundle
+            //0 import to sandbox
+            static func importToSandbox(from externalURL: URL) throws -> URL {
+                let fileManager = FileManager.default
+                let docsDir = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                let targetURL = docsDir.appendingPathComponent(externalURL.lastPathComponent)
+                
+                // Remove old instance if it exists at target path
+                if fileManager.fileExists(atPath: targetURL.path) {
+                    try fileManager.removeItem(at: targetURL)
+                }
+                // Copy the file to sandbox
+                try fileManager.copyItem(at: externalURL, to: targetURL)
+                return targetURL
+            }
             //1
             static func readFromFile(inputURL: URL?) throws -> String {
                 guard let inputFile = inputURL else { throw PipelineError.GenericError.missingURL}
@@ -906,15 +921,57 @@ struct TaggerConfig{
         }
 
     }
+    @Observable
+    class TaggingComparisonModel {
+        var resultSet: [ComparisonElement] = []
+        var selectedGridOption: ComparisonGridOption = .pos
+        var runPair: [RunOutput] = []
+        
+        func processRunPair() -> [ComparisonElement] {
+            
+            guard let run1: RunOutput = runPair.first, let run2: RunOutput = runPair.last else {
+                return []
+            }
+            
+            var internalResults: [ComparisonElement] = []
+            for (sent1, sent2) in zip(run1.runData.sents, run2.runData.sents){
+                for (token1, token2) in zip(sent1.conllData, sent2.conllData){
+                    internalResults.append(
+                        ComparisonElement(
+                            uuid: token1.unwrappedUUID,
+                            tokID: String(token1.tokid),
+                            form: token1.form,
+                            pos1: token1.upos == "_" ? token1.xpos : token1.upos,
+                            pos2: token2.upos == "_" ? token2.xpos : token2.upos,
+                            lemma1: token1.lemma,
+                            lemma2: token2.lemma,
+                            feats1: token1.feats,
+                            feats2: token2.feats,
+                            deprel1: token1.deprel,
+                            deprel2: token2.deprel,
+                            head1: token1.head,
+                            head2: token2.head,
+                        )
+                    )
+                }
+            }
+            return internalResults
+        }
+    }
+
     struct ExportConfig{
         var fileName: String
         var targetFolderURL: URL?
         var selectedExportFormat: ExportFormat
+        var additionalExportFormat: ExportFormat
         var xmlAuthorName: String
         var xmlTitle: String
         var includeConllSentIdLine: Bool
         var includeConllSentText: Bool
         var getsubtokens: Bool
+        var isSelectingFolder: Bool
+        var isProcessing: Bool
+        var savedURL: URL?
         init(
             fileName: String? = nil,
             targetFolderURL: URL? = nil,
@@ -923,16 +980,21 @@ struct TaggerConfig{
             xmlTitle: String? = nil,
             includeConllSentIdLine: Bool? = nil,
             includeConllSentText: Bool? = nil,
-            getsubtokens: Bool? = nil
+            getsubtokens: Bool? = nil,
+            isSelectingFolder: Bool? = nil,
+            isProcessing: Bool? = nil
         ) {
             self.fileName = TaggerConfig.resolveString(passed: fileName, key: "fileName") == "" ? GeneralOutputMakingWorkflow.makeFilename() : TaggerConfig.resolveString(passed: fileName, key: "fileName")
             self.targetFolderURL = PipelineServices.ExporterService.resolveDefaultBookmark()
             self.selectedExportFormat = TaggerConfig.resolveRawRep(passed: selectedExportFormat, key: "selectedExportFormatDefault", fallback: .xml )
+            self.additionalExportFormat = ExportFormat.conll
             self.xmlAuthorName = TaggerConfig.resolveString(passed: xmlAuthorName, key: "xmlAuthorDefault" )
             self.xmlTitle = TaggerConfig.resolveString(passed: xmlTitle, key: "xmlTitleDefault")
             self.includeConllSentIdLine = TaggerConfig.resolveBool(passed: includeConllSentIdLine, key: "includeConllSentIdLineDefault", default: true )
             self.includeConllSentText = TaggerConfig.resolveBool(passed: includeConllSentText, key: "includeConllSentTextDefault", default: true )
             self.getsubtokens = TaggerConfig.resolveBool(passed: getsubtokens, key: "getsubtokensDefault", default: true )
+            self.isSelectingFolder = false
+            self.isProcessing = false
         }
         
         enum GeneralOutputMakingWorkflow{
@@ -1458,7 +1520,8 @@ struct TaggerConfig{
         progressConfig: ProgressConfig = ProgressConfig(),
         inputData: InputData = InputData(),
         outputData: OutputData = OutputData(),
-        viewSettings: ViewSettings = ViewSettings()
+        viewSettings: ViewSettings = ViewSettings(),
+        taggingCompModel: TaggingComparisonModel = TaggingComparisonModel()
     ) {
         self.parsingConfig = parsingConfig
         self.inputConfig = inputConfig
@@ -1467,6 +1530,7 @@ struct TaggerConfig{
         self.inputData = inputData
         self.outputData = outputData
         self.viewSettings = viewSettings
+        self.taggingCompModel = taggingCompModel
     }
     
     // MARK: - Centralized Static Solvers
@@ -1560,7 +1624,7 @@ struct TaggerConfig{
                 }
                 
                 do {
-                    let localURL = try SandboxImporter.importToSandbox(from: externalURL)
+                    let localURL = try InputConfig.FileIngestionWorkflow.importToSandbox(from: externalURL)
                     // set LOCAL sandbox URL to var in the observable class instance so everyone can see it
                     fileContainerModel.localSandboxFileURL = localURL
                     inputConfig.selectedInputFile = localURL

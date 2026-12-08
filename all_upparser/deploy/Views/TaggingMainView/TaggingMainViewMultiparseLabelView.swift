@@ -6,8 +6,6 @@
 //
 import SwiftUI
 
-
-
 struct TaggingMainViewMultiparseLabelView: View{
     @Environment(AppModel.self) internal var model
     var body: some View{

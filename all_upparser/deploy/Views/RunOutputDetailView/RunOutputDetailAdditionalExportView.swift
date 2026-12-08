@@ -24,7 +24,7 @@ struct RunOutputDetailAdditionalExportView: View, ExportHelper {
                     }
                 }
                 Spacer()
-                RunOutputDetailAdditionalExportButtonView( additionalExportFormat: $additionalExportFormat, alertMessage: $alertMessage, run: run)
+                RunOutputDetailAdditionalExportButtonView( additionalExportFormat: $additionalExportFormat, alertMessage: alertMessage, run: run)
             }
         }
     }

@@ -10,9 +10,9 @@ struct RunOutputDetailAdditionalExportButtonView: View, ExportHelper{
         
     @Environment(AppModel.self) internal var model
     @Binding var additionalExportFormat: ExportFormat
-    @Binding var alertMessage: String?
-    @State var hasAppeared : Bool = true 
-    @State var fileToView: URL? // make state var for protocol compliance and settability
+    @State var alertMessage: String? //for protocol conformance
+    @State var hasAppeared: Bool = true //for protocol conformance
+    @State var fileToView: URL? //for protocol conformance
     let run: RunOutput
     var body: some View{
         Button {
