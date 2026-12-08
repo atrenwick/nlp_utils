@@ -23,7 +23,7 @@ struct InputFileSectionView: View {
             }
         } else {
             Section{
-                ImportFileViewSection(fileContainerModel: model.fileContainerModel, myConfig: $model.myConfig )
+                ImportFileViewSection()
             }
         }
     }

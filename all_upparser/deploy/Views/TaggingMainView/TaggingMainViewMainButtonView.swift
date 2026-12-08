@@ -13,27 +13,14 @@ struct TaggingMainViewMainButtonBodyView: View, MainTagProcessHelper{
         @Bindable var model = model
         @Bindable var mainViewParams = mainViewParams
         VStack{
-            TaggingMainGoSectionUpperHalfView(
-                currentStatus: $mainViewParams.currentStatus,
-                isLoading: $mainViewParams.isLoading,
-                loadedCount: $mainViewParams.loadedCount,
-                loadStatus: $mainViewParams.loadStatus,
-                myConfig: $model.myConfig,
-                isPipelineReady: model.isPipelineReady,
-                loadTotal: model.loadTotal,
-                missingReqsMessage: model.missingReqsMessage,
-            )
+            TaggingMainGoSectionUpperHalfView()
             Button {
                 runTagging(
                     taggingInProgress: $mainViewParams.taggingInProgress,
                     isFirstRun: $mainViewParams.isFirstRun,
                 )
             } label: {
-                TaggingMainViewProgressButtonView(
-                    taggingInProgress: mainViewParams.taggingInProgress,
-                    currentPipelineDesc: $mainViewParams.currentPipelineDesc,
-                    currentPipelineLoaded: $mainViewParams.currentPipelineLoaded
-                )
+                TaggingMainViewProgressButtonView()
             }
             .buttonStyle(.borderedProminent)
             .tint(bigButtonColor)
@@ -42,6 +29,5 @@ struct TaggingMainViewMainButtonBodyView: View, MainTagProcessHelper{
             .disabled(mainViewParams.taggingInProgress || !model.isPipelineReady)
             .padding()
         }
-        
     }
 }

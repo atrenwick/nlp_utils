@@ -7,10 +7,10 @@
 import SwiftUI
 
 struct ImportFileButtonLabelView: View{
-    let fileContainerModel: SourceFileContainerModel
+    @Environment(AppModel.self) internal var model
 
     var body: some View{
-        if fileContainerModel.localSandboxFileURL == nil {
+        if model.fileContainerModel.localSandboxFileURL == nil {
             Text("Select Input File")
         } else {
             Image(systemName: "arrow.triangle.2.circlepath")

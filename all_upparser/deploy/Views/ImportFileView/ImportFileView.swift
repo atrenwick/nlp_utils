@@ -9,12 +9,12 @@ import SwiftUI
 internal import UniformTypeIdentifiers
 
 struct ImportFileViewSection: View {
-    @Bindable var fileContainerModel: SourceFileContainerModel
+    @Environment(AppModel.self) internal var model
     @State private var isSelectingFile = false
-    @Binding var myConfig: TaggerConfig
+
     var body: some View {
         HStack(spacing: 16) {
-            if let localURL = fileContainerModel.localSandboxFileURL {
+            if let localURL = model.fileContainerModel.localSandboxFileURL {
                 HStack{
                     Text(localURL.lastPathComponent)
                         .foregroundStyle(.primary)
@@ -26,24 +26,23 @@ struct ImportFileViewSection: View {
             Button {
                 isSelectingFile = true
             } label: {
-                ImportFileButtonLabelView(fileContainerModel: fileContainerModel)
+                ImportFileButtonLabelView()
             }
             .fileImporter(
                 isPresented: $isSelectingFile,
                 allowedContentTypes: [.item],//inputFileType.utType, // Accepts any file type
                 allowsMultipleSelection: false
             ) { result in
-                myConfig.processImportRequest(fileContainerModel: fileContainerModel, result: result)
+                model.myConfig.processImportRequest(fileContainerModel: model.fileContainerModel, result: result)
             }
-        }.onChange(of: myConfig.inputConfig.selectedInputFile){
-            myConfig.updateSelectedLanguage()
+        }.onChange(of: model.myConfig.inputConfig.selectedInputFile){
+            model.myConfig.updateSelectedLanguage()
         }
     }
 }
 
 #Preview {
-    @Previewable @State var myConfig: TaggerConfig = TaggerConfig()
-    @Previewable var fileContainerModel = SourceFileContainerModel()
-    fileContainerModel.localSandboxFileURL = URL(fileURLWithPath: "/tmp/sample.xml") // for this to work, need to add return ; if this is deactivated, remove return from next line
-    return ImportFileViewSection(fileContainerModel: fileContainerModel, myConfig: $myConfig)
+    @Previewable @State var previewModel: AppModel = AppModel()
+    previewModel.fileContainerModel.localSandboxFileURL = URL(fileURLWithPath: "/tmp/sample.xml") // for this to work, need to add return ; if this is deactivated, remove return from next line
+    return ImportFileViewSection().environment(previewModel)
 }

@@ -9,32 +9,30 @@ import SwiftUI
 
 struct TaggingComparisonView: View{
     @Environment(AppModel.self) private var model
-    @State var resultSet: [ComparisonElement] = []
-    @State var selectedGridOption: ComparisonGridOption = .pos
-    let runPair: [RunOutput]
 
     var body: some View{
-        Picker("Show what", selection: $selectedGridOption){
+        @Bindable var model = model
+        Picker("Show what", selection: $model.myConfig.taggingCompModel.selectedGridOption){
             ForEach(ComparisonGridOption.allCases){option in
                 Text(option.rawValue)
             }
         }.pickerStyle(.segmented)
         
-        if runPair.count != 2 {
+        if model.myConfig.taggingCompModel.runPair.count != 2 {
             Text("Runs selected.count != 2")
         } else {
             ScrollView{
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
                     GridRow {
-                        ComparisonGridRowHead(selectedGridOption: selectedGridOption)
+                        ComparisonGridRowHead(selectedGridOption: model.myConfig.taggingCompModel.selectedGridOption)
                     }
                     .font(.caption)
                     .foregroundColor(.secondary)
                     Divider()
                         .gridCellUnsizedAxes(.horizontal)
-                    ForEach(AppModel.OutputFunctions.processRunPair(run1: runPair[0], run2: runPair[1])) { item in
+                    ForEach(model.myConfig.taggingCompModel.processRunPair()) { item in
                         GridRow {
-                            ComparisonGridRowBodyView(selectedGridOption: selectedGridOption, item: item)
+                            ComparisonGridRowBodyView(selectedGridOption: model.myConfig.taggingCompModel.selectedGridOption, item: item)
                         }
                     }
                 }

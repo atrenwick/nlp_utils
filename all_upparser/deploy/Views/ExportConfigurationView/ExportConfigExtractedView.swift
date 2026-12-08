@@ -12,10 +12,10 @@ struct ExportConfigExtractedView: View & ExportHelper {
     
     @Environment(AppModel.self) internal var model
     @State private var isSelectingFolder: Bool = false
-    @State private var isProcessing: Bool = false
-    @State var hasAppeared: Bool = true
-    @State var fileToView: URL?
-    @State var alertMessage: String?
+
+    @State var hasAppeared: Bool = true //for protocol conformance
+    @State var fileToView: URL? //for protocol conformance
+    @State var alertMessage: String? //for protocol conformance
 
     var body: some View {
         @Bindable var model = model

@@ -8,37 +8,32 @@ import SwiftUI
 
 ///BigGoButtonReadinessExtractedView is the alert section that appears based on `missingReqsMessage` which is a calculated property
 struct TaggingMainGoSectionUpperHalfView: View{
-    @Binding var currentStatus: String
-    @Binding var isLoading: Bool
-    @Binding var loadedCount: Int
-    @Binding var loadStatus: String
-    @Binding var myConfig: TaggerConfig
-    
-    let isPipelineReady: Bool
-    let loadTotal: Int
-    let missingReqsMessage: String
+    @Environment(MainViewParams.self) internal var mainViewParams
+    @Environment(AppModel.self) internal var model
     
     var body: some View {
+        @Bindable var mainViewParams = mainViewParams
+        @Bindable var model = model
         /// this has calculated property auto-hiding, showing, based on config ; same value (de)activates the button, in its own view
         TaggingMainViewBigGoButtonReadinessView(
-            isPipelineReady: isPipelineReady,
-            missingReqsMessage: missingReqsMessage
+            isPipelineReady: model.isPipelineReady,
+            missingReqsMessage: model.missingReqsMessage
         )
-        if myConfig.viewSettings.showLoadProgress  {
+        if model.myConfig.viewSettings.showLoadProgress  {
             VStack {
                 ProgressView(
-                    value: isLoading ? Double(loadedCount) : 0.0,
-                    total: Double(loadTotal)
+                    value: mainViewParams.isLoading ? Double(mainViewParams.loadedCount) : 0.0,
+                    total: Double(model.loadTotal)
                 )
                 HStack{
-                    Text(loadStatus)
+                    Text(mainViewParams.loadStatus)
                     ProgressView()
                         .progressViewStyle(.circular)
                 }
             }
         }
-        if myConfig.viewSettings.showProcessingProgress {
-            PipelineProcessingProgressView(myConfig: $myConfig, currentStatus: $currentStatus).id("processingProgressView")
+        if model.myConfig.viewSettings.showProcessingProgress {
+            PipelineProcessingProgressView(myConfig: $model.myConfig, currentStatus: $mainViewParams.currentStatus).id("processingProgressView")
         }
     }
 }

@@ -24,7 +24,7 @@ struct RunOutputView: View {
                         }// end of for each
                     Section{
                         NavigationLink {
-                            TaggingComparisonView(runPair: model.runsToCompare)
+                            TaggingComparisonView()
                         } label: {
                             Text("Tagging comp view \(model.runsToCompare.count)")
                         }
