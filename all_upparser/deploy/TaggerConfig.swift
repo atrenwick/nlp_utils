@@ -241,6 +241,7 @@ struct TaggerConfig{
                 PipelineStep(rawValue: step.rawValue - 1) ?? .step2
             }
         }
+        
         enum ConLLParsingWorkflow{
             //----------------------------------------------------------------------------------------------------------------------------
             //----------------------------------------------------------------------------------------------------------------------------
@@ -485,6 +486,7 @@ struct TaggerConfig{
                 return delegate.results
             }
         }
+        
         // FOundaiton + NaturalLanguage
         enum SentencizationWorkflow{
             //----------------------------------------------------------------------------------------------------------------------------
@@ -921,6 +923,7 @@ struct TaggerConfig{
         }
 
     }
+    
     @Observable
     class TaggingComparisonModel {
         var resultSet: [ComparisonElement] = []
