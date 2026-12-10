@@ -20,6 +20,53 @@ enum ArrayMakingMethods{
     }
 }
 
+enum AnnotationsToCondolidate: String, Identifiable, CaseIterable{
+    var id : Self { self }
+    case pos
+    case lemma
+    case feats
+    case head
+    case deprel
+    // make a key-path, from Token to the string :: this gives the path to use to do a lookup
+    var tokenValue: KeyPath<Token, String> {
+        switch self {
+            case .pos:    \.pos
+            case .lemma:  \.lemma
+            case .feats:  \.feats
+            case .head:   \.head
+            case .deprel: \.deprel
+        }
+    }
+    // make a writeable key-path, from consolidatedToken to the array of annotations: :: this gives the path to use to do a lookup
+    var dataTarget: WritableKeyPath<ConsolidatedToken, [ConsolidatedAnnotationData]>{
+        switch self {
+            case .pos:    \.posData
+            case .lemma:  \.lemmaData
+            case .feats:  \.featsData
+            case .head:   \.headData
+            case .deprel: \.deprelData
+        }
+    }
+    
+    var nameForXML: String {
+        switch self {
+            case .pos :return "pos"
+            case .lemma :return "lemma"
+            case .feats :return "feats"
+            case .head :return "head"
+            case .deprel :return "deprel"
+        }
+    }
+    var nameTidy: String {
+        switch self {
+            case .pos: return "POS"
+            case .lemma: return "LEM"
+            case .feats: return "FEAT"
+            case .head: return "HEAD"
+            case .deprel: return "DEPREL"
+        }
+    }
+}
 
 /// ultrasimple enumeration used for getting URLs for tagging assets
 enum AssetType: String{
@@ -88,8 +135,26 @@ enum ComparisonGridOption: String, Identifiable, CaseIterable{
             case .deprel: return ["DEP 1", "DEP 2"]
         }
     }
+    /// key paths to allow addressing of annotations
+    var annotKeyPaths: (KeyPath<ComparisonElement, String>, KeyPath<ComparisonElement, String>) {
+        switch self {
+            case .pos: return (\.pos1, \.pos2)
+            case .lemma: return (\.lemma1, \.lemma2)
+            case .feats: return (\.feats1, \.feats2)
+            case .head: return (\.head1, \.head2)
+            case .deprel: return (\.deprel1, \.deprel2)
+        }
+    }
+    /// func to actually return the values
+    func annotations(for tok: ComparisonElement, index: Int ) -> String{
+        let (a,b) = annotKeyPaths
+        if index == 0 {
+            return tok[keyPath: a]
+        } else {
+            return tok[keyPath: b]
+        }
+    }
 }
-
 enum ConllLineContent {
     case row(Token)
     case blank
@@ -109,6 +174,18 @@ enum ExportFormat: String, CaseIterable, Identifiable, Codable {
     case conll
     case conllTidy
     case conllTxt
+    
+    var xmlSettingDisplayText: String {
+        switch self {
+            case .xml:
+                return "XML Settings"
+            case .xmlConll:
+                return "XML-CoNLL settings"
+            case .conll, .conllTxt, .conllTidy:
+                return "CoNLL settings"
+            }
+        }
+    
     
     var fileExtension: String{
         switch self{
@@ -380,6 +457,16 @@ enum ModelArchitecture: String, CaseIterable, Identifiable{
         }
     }
     
+    var description: String{
+        switch self {
+            case .distilbert: "DistilBERT based pipeline with WordPiece tokenizer"
+            case .rnn: "RNNTagger inspired pipeline for POS, LEM"
+            case .roberta: "XLM-roBERTa based pipeline with SentPiece tokenizer"
+            case .camembert: "CamemBERT based pipeline with SentPiece tokenizer"
+            case .cnnBiLSTM: "architectureConflict"
+            default: "Undetermined as yet, as coming from optional"
+        }
+    }
     var keyChunk: String{
         switch self{
         case .distilbert: return "DIS"
@@ -409,7 +496,41 @@ enum ModelArchitecture: String, CaseIterable, Identifiable{
             case .camembertav2: return ""
         }
     }
+
+    var tokName: String {
+        switch self {
+            case .distilbert:
+                return "_this will be ignored_"
+            case .cnnBiLSTM:
+                return "_this will be ignored_"
+            case .rnn:
+                return "devWithExplicit"
+            case .camembert:
+                return "_camembert_tokenizer_"
+            case .camembertav2:
+                return "_camembertav2_tokenizer_"
+            case .roberta:
+                return "_roberta_tokenizer_"
+        }
+    }
     
+    var tagParsName: String {
+        switch self {
+            case .distilbert:
+                return "_distilbert_tagger_parser_"
+            case .cnnBiLSTM:
+                return "_this will be ignored_"
+            case .rnn:
+                return "devWithExplicit"
+            case .camembert:
+                return "_camembert_tagger_parser_"
+            case .camembertav2:
+                return "_camembertav2_tagger_parser_"
+            case .roberta:
+                return "_roberta_tagger_parser_"
+        }
+    }
+
     var trainingScriptName: String{
         switch self {
         case .distilbert: return "train_bert"
@@ -475,16 +596,17 @@ enum PipelineStep: Int, CaseIterable, Identifiable, Comparable, Codable {
     /// Computed property: evaluates 'self' on demand and returns the matching  string
     var title: String {
         switch self {
-        case .step2: return "2. POS tag"
-        case .step3: return "3. Lemmas"
-        case .step4: return "4. Feats"
-        case .step5: return "5. DepParse"
+            case .step2: return "2. POS tag"
+            case .step3: return "3. Lemmas"
+            case .step4: return "4. Feats"
+            case .step5: return "5. DepParse"
         }
     }
     /// required for Comparable : Swift expects this to build other comparison operattions
     static func < (lhs: PipelineStep, rhs: PipelineStep) -> Bool {
         lhs.rawValue < rhs.rawValue
     }
+    
 }
 
 /// status of processing by an annotation pipeline

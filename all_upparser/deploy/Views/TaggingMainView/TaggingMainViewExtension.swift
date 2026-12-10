@@ -10,14 +10,15 @@ import SwiftUI
 class MainViewUIParams{
     var buttonColor1: Color = .yellow
     var buttonColor2: Color = .orange
+    
 }
 
-protocol MainTagProcessHelper{
+protocol MainTagProcessViewHelper{
     var model: AppModel { get }
     var mainViewUIParams: MainViewUIParams { get }
 }
 
-extension MainTagProcessHelper{
+extension MainTagProcessViewHelper{
     // MARK: calculated properties
     
     var bigButtonColor: Color {

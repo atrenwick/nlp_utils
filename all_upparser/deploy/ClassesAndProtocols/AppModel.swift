@@ -9,33 +9,43 @@ import Combine
 
 @Observable
 class AppModel {
-    var runNum: Int = 1
-    var currentMode: ParsingType = .multi
-    var myConfig = TaggerConfig()
     var allRunOutputs: [RunOutput] = []
-    var runOutput: RunOutput?
     var builtSents: [BuiltSentHolder] = []
-    var tempTokens: [TempToken] = []
-    var toks: [TempToken] = []
     var fileContainerModel:SourceFileContainerModel = SourceFileContainerModel()
-    var pretokSentsOut: [HashableSentence] = []
-    var requestedOffset: Int = 0
-    var usePreviousRun: Bool = false
-    var safeHeaderAttribs: XmlHeaderAttribs = XmlHeaderAttribs()
-    var runsToCompare: [RunOutput] = []
-    var runOutputFileList: [OutputFileListHelper] = []
+    var mainViewParams = MainViewParams()
+    var myConfig = TaggerConfig()
     var outputLines: [String] = []
     var outSents: [Sentence] = []
     var outErrors: [OutputError] = []
+    var pretokSentsOut: [HashableSentence] = []
+    var requestedOffset: Int = 0
+    var runOutputFileList: [OutputFileListHelper] = []
     var runComparisonAlertMessage: String?
     var runHelpers: [RunSelectorHelper] = []
-    var isLoading: Bool = false
-    var loadedCount: Int = 0
-    var loadStatus: String = ""
-    var currentStatus: String = ""
-    var mainViewParams = MainViewParams()
+    var runOutput: RunOutput?
+    var runsToCompare: [RunOutput] = []
+    var safeHeaderAttribs: XmlHeaderAttribs = XmlHeaderAttribs()
+    var tempTokens: [TempToken] = []
+    var toks: [TempToken] = []
     
-//    var runFiles: [URL] = []
+    @Observable
+    class MainViewParams {
+        var currentMode: ParsingType = .multi
+        var currentStatus: String = ""
+        var currentPipelineLoaded: Bool = false
+        var currentPipelineDesc: PipelineDesc?
+        var interruptSignalled: Bool = false
+        var isFirstRun: Bool = true
+        var isLoading: Bool = false
+        var loadStatus: String = ""
+        var loadedCount: Int = 1
+        var loadedPipelines: [PipelineHelper] = [ ]
+        var runNum: Int = 1
+        var runfive: Bool = false
+        var showInterruptButton: Bool = false
+        var taggingInProgress: Bool = false
+        var usePreviousRun: Bool = false
+    }
 
     @ObservationIgnored
     let pipelineCache = PipelineCache()
@@ -108,16 +118,13 @@ class AppModel {
             return false
         }
     }
-
     
     var isMultiMode: Bool{
-            get {currentMode == .multi} // check whether the currentMode is equal to multi. If it is, we're in multimode, so this will give True. // enum to Bool translation
-            set {currentMode = newValue ? .multi : .single} // to SET, look at the new value, ; if this new value is True, return multi, else, single
+        get {mainViewParams.currentMode == .multi} // check whether the currentMode is equal to multi. If it is, we're in multimode, so this will give True. // enum to Bool translation
+        set {mainViewParams.currentMode = newValue ? .multi : .single} // to SET, look at the new value, ; if this new value is True, return multi, else, single
     }
 
     //MARK : methods for phase 1 : preprocessing
-    //
-
     // 1.2 building sentences ::
     /// sentenceBuildProcess, ingestSentences, verifySentIngest, resentencise/tok on request
     func sentenceBuildProcess(allSentences: [HashableSentence], pipeline: PipelineHelper, requestedOffset: Int) async throws -> [HashableSentence]{
@@ -132,13 +139,13 @@ class AppModel {
             taggingInProgress: mainViewParams.taggingInProgress
         )
         
-        currentStatus = try resentenciseOnRequest(allSentences: allSentences)
+        mainViewParams.currentStatus = try resentenciseOnRequest(allSentences: allSentences)
         if let retokOutput = try retokeniseOnRequest(
             pipeline: pipeline,
             taggingInProgress: myConfig.progressConfig.taggingInProgress
         ){
             allSentences = retokOutput.allSents
-            currentStatus = retokOutput.currentStatus
+            mainViewParams.currentStatus = retokOutput.currentStatus
         }
         return allSentences
     }
@@ -219,8 +226,6 @@ class AppModel {
         }
         return "Got NL tags"
     }
-
-
     
     // 1.3 load pipeMainbranch
     //// call pipelineLoader, RunPostPipelineLoadActions
@@ -228,7 +233,7 @@ class AppModel {
         var pipeline: any PipelineHelper
 
         myConfig.outputData.outSents = []
-        if currentMode != .multi, let cachedPipeline = pipelineCache.lookup(currentKey) {
+        if mainViewParams.currentMode != .multi, let cachedPipeline = pipelineCache.lookup(currentKey) {
             pipeline = cachedPipeline
         } else {
             print("requesting \(pipelineRequest.describePipeline())")
@@ -241,32 +246,32 @@ class AppModel {
     
     func callPipelineLoader(for pipelineRequest: PipelineBuildRequest) async throws -> PipelineHelper {
         let pipeline: PipelineHelper
-        isLoading = true
+        mainViewParams.isLoading = true
         
         // runs on every exit, including throws
-        defer { isLoading = false }
+        defer { mainViewParams.isLoading = false }
         do {
             switch pipelineRequest.base {
                 case .camembert, .camembertav2, .roberta, .distilbert:
                     print("case bert")
                     let loader = BERTlikePipelineLoader()
                     pipeline = try await loader.loadBERTlikePipeline(myConfig: myConfig, pipelineBuildRequest: pipelineRequest) { step, message in
-                        loadedCount = step
-                        loadStatus = message
+                        mainViewParams.loadedCount = step
+                        mainViewParams.loadStatus = message
                     }
                 case .rnn:
                     print("case rnn")
                     let loader = RNNPipelineLoader()
                     pipeline = try await loader.loadRNNpipeline(myConfig: myConfig, pipelineBuildRequest: pipelineRequest) { step, message in
-                        loadedCount = step
-                        loadStatus = message
+                        mainViewParams.loadedCount = step
+                        mainViewParams.loadStatus = message
                     }
                 case .cnnBiLSTM:
                     print("case cnn")
                     let loader = CNNBiLSTMPipelineLoader()
                     pipeline = try await loader.loadCNNBiLSTMpipe(myConfig: myConfig, pipelineBuildRequest: pipelineRequest) { step, message in
-                        loadedCount = step
-                        loadStatus = message
+                        mainViewParams.loadedCount = step
+                        mainViewParams.loadStatus = message
                     }
             }
         } catch {
@@ -311,12 +316,8 @@ class AppModel {
         myConfig.progressConfig.appleProgress = Progress(totalUnitCount: Int64(max(allSentences.count, 1)))
         myConfig.progressConfig.startTime = Date()
     }
-
-
-    
     
     // 1.5 off main actor- load pipe ::
-
     func pipelineBuildProcess(pipelineRequest: PipelineBuildRequest) async throws -> PipelineHelper{
         let currentKey = startProcessingNewRequest(pipelineRequest: pipelineRequest)
         
@@ -353,15 +354,6 @@ class AppModel {
         return "Error loading pipeline."
     }
 
-
-    
-    
-    
-    
-
-
-    
-    
     // near end
     func runTaggingSuccessPostprocessing(taggingInProgress: Bool, pipeline: PipelineHelper) throws {
         mainViewParams.taggingInProgress = false
@@ -381,7 +373,6 @@ class AppModel {
         isFirstRun: Bool
     ) {
         // MARK: parameters, initialisations for task
-//        let pipelineCache: PipelineCache = model.pipelineCache
         let requestedOffset: Int = requestedOffset
         runPretaskOperations(
             taggingInProgress: mainViewParams.taggingInProgress,
@@ -391,8 +382,8 @@ class AppModel {
             requestedOffset: requestedOffset,
             taggingInProgress: mainViewParams.taggingInProgress
         )
-        
     }
+        
     func runPretaskOperations(taggingInProgress: Bool,
                               isFirstRun: Bool){
         if !isFirstRun {
@@ -407,7 +398,7 @@ class AppModel {
         myConfig.parsingConfig.verbosity = .level2
         myConfig.progressConfig.hasStarted = true
         
-        if currentMode == ParsingType.single {
+        if mainViewParams.currentMode == ParsingType.single {
             myConfig.parsingConfig.pipelineRequests =  [PipelineBuildRequest(
                 languageCode: myConfig.parsingConfig.selectedLanguage,
                 base: myConfig.parsingConfig.modelArchitecture,
@@ -416,7 +407,6 @@ class AppModel {
         }
     }
 
-
     func runMainTaggingTask(requestedOffset: Int, taggingInProgress: Bool){
         Task {
             do {
@@ -424,9 +414,7 @@ class AppModel {
                 for pipelineRequest in myConfig.parsingConfig.pipelineRequests {
                     let runProcessHelper = try await runPreprocessing(pipelineRequest: pipelineRequest, allSentences: allSentences, requestedOffset: requestedOffset)
                     try await runOverSentencesEncapsulated(runProcessHelper: runProcessHelper)
-
                 }
-
             } catch {
                 runTaggingOuterCatch(error: error)
             }
@@ -449,11 +437,11 @@ class AppModel {
                 pipeline: runProcessHelper.pipeline,
                 pipelineRequest: runProcessHelper.pipelineRequest
             )
-
         }
+
         try runTaggingSuccessPreMainActorProcessing(pipelineRequest: runProcessHelper.pipelineRequest )
         try await MainActor.run {
-            currentStatus = "Done"
+            mainViewParams.currentStatus = "Done"
             try runTaggingSuccessPostprocessing(
                 taggingInProgress: mainViewParams.taggingInProgress,
                 pipeline: runProcessHelper.pipeline
@@ -524,7 +512,6 @@ class AppModel {
             )
         return currentKey
     }
-
     
     func runTaggingSuccessPreMainActorProcessing(pipelineRequest: PipelineBuildRequest ) throws{
         myConfig.progressConfig.exitCondition = mainViewParams.interruptSignalled ? "Interrup requested" : "ProcessingComplete"
@@ -693,38 +680,8 @@ class AppModel {
                 }
                 // process token
                 for token in sent.conllData{
-                    var tokid: Int = 0
-                    var form: String = ""
-                    var unwrappedUUID: String = ""
-                    var posData: [ConsolidatedAnnotationData] = []
-                    var lemmaData: [ConsolidatedAnnotationData] = []
-                    var featsData: [ConsolidatedAnnotationData] = []
-                    var headData: [ConsolidatedAnnotationData] = []
-                    var deprelData: [ConsolidatedAnnotationData] = []
-                    if runNum == 0 {
-                        tokid = token.tokid
-                        form = token.form
-                        unwrappedUUID = token.preservedUUID ?? "_"
-                    }
-                    posData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
-                    lemmaData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.lemma))
-                    featsData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.feats))
-                    headData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.head))
-                    deprelData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.deprel))
-
-                    // do this to add token
-                    consolidatedTokens.append(
-                        ConsolidatedToken(
-                            tokid: tokid,
-                            tokUUID: unwrappedUUID,
-                            form: form,
-                            posData: posData,
-                            lemmaData: lemmaData,
-                            featsData: featsData,
-                            headData: headData,
-                            deprelData: deprelData
-                        )
-                    )
+                    let consolidatedToken = consolidateOneToken(token: token, key: key, run: run, runNum: runNum)
+                    consolidatedTokens.append(consolidatedToken)
                 }
             }
             consolidatedSents.append(
@@ -736,6 +693,37 @@ class AppModel {
         }
     }
 
+    static func consolidateOneToken(token: Token, key: String, run: RunOutput, runNum: Int) -> ConsolidatedToken {
+        var tokid: Int = 0
+        var form: String = ""
+        var unwrappedUUID: String = ""
+        var posData: [ConsolidatedAnnotationData] = []
+        var lemmaData: [ConsolidatedAnnotationData] = []
+        var featsData: [ConsolidatedAnnotationData] = []
+        var headData: [ConsolidatedAnnotationData] = []
+        var deprelData: [ConsolidatedAnnotationData] = []
+        if runNum == 0 {
+            tokid = token.tokid
+            form = token.form
+            unwrappedUUID = token.preservedUUID ?? "_"
+        }
+        posData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.upos))
+        lemmaData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.lemma))
+        featsData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.feats))
+        headData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.head))
+        deprelData.append(ConsolidatedAnnotationData(source: "\(key)", value: token.deprel))
+        
+        return ConsolidatedToken(
+            tokid: tokid,
+            tokUUID: unwrappedUUID,
+            form: form,
+            posData: posData,
+            lemmaData: lemmaData,
+            featsData: featsData,
+            headData: headData,
+            deprelData: deprelData
+        )
+    }
         
     static func processOneToken(token: Token, toksInCurrentSent: Dictionary<String,ConsolidatedToken>, runDesc: String) -> ConsolidatedToken {
         var currentToken: ConsolidatedToken
@@ -856,19 +844,4 @@ class SourceFileContainerModel {
     // to make a shared, mutable state container across multiple views -->> use Class
     var localSandboxFileURL: URL?
     var selectedFileName: String { localSandboxFileURL?.lastPathComponent ?? "No file selected" }
-}
-@Observable
-class MainViewParams {
-    var isLoading: Bool = false
-    var loadedCount: Int = 1
-    var loadStatus: String = ""
-    var taggingInProgress: Bool = false
-    var isFirstRun: Bool = true
-    var currentStatus: String = ""
-    var currentPipelineLoaded: Bool = false
-    var currentPipelineDesc: PipelineDesc?
-    var showInterruptButton: Bool = false
-    var interruptSignalled: Bool = false
-    var loadedPipelines: [PipelineHelper] = [ ]
-    var runfive: Bool = false
 }

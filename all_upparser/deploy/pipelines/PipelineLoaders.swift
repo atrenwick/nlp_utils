@@ -18,28 +18,8 @@ extension PipelineLoader{
     func makeMlcNames(languageCode: String, base: ModelArchitecture, treebank: String) -> MLCPackagePath {
         var tokName: String
         var tagParsName: String
-        switch base{
-            case .camembert:
-                tokName = "_camembert_tokenizer_"
-                tagParsName = "_camembert_tagger_parser_"
-            case .camembertav2:
-                tokName = "_camembertav2_tokenizer_"
-                tagParsName = "_camembertav2_tagger_parser_"
-            case .distilbert:
-                tokName = "_this will be ignored_"
-                tagParsName = "_distilbert_tagger_parser_"
-            case .cnnBiLSTM:
-                tokName = "_this will be ignored_"
-                tagParsName = "_this will be ignored_"
-            case .rnn:
-                tokName = "devWithExplicit"
-                tagParsName = "devWithExplicit"
-            case .roberta:
-                tokName = "_roberta_tokenizer_"
-                tagParsName = "_roberta_tagger_parser_"
-        }
-        tokName = "\(languageCode)\(tokName)\(treebank)"
-        tagParsName = "\(languageCode)\(tagParsName)\(treebank)"
+        tokName = "\(languageCode)\(base.tokName)\(treebank)"
+        tagParsName = "\(languageCode)\(base.tagParsName)\(treebank)"
         return MLCPackagePath(tokenizerName: tokName, packageName: tagParsName)
     }
     
@@ -84,10 +64,7 @@ extension PipelineLoader{
                     throw PipelineError.ConfigurationError.architectureConflict("type1")
             }
             let url = try getSafeAssetURL(named: name, pipelineBuildRequest: pipelineBuildRequest, assetType: AssetType.json)
-//            guard let url = bundle.url(forResource: name, withExtension: "json")
-//            else {
-//                throw PipelineError.LoadingError.resourceMissing("\(name).json")
-//            }
+
             let data = try Data(contentsOf: url)
             let decoded = try JSONDecoder().decode(VocabData.self, from: data)
             return Vocab(data: decoded)
@@ -154,23 +131,8 @@ final class RNNPipelineLoader: ObservableObject, PipelineLoader{
     var seqLen: Int = 256
     var maxWords: Int = 999
     let verbosity: Verbosity = Verbosity.level0
-    
-    var description: String {
-        switch modelArchitecture {
-            case .distilbert:
-                "DistilBERT based pipeline with WordPiece tokenizer"
-            case .rnn:
-                "RNNTagger inspired pipeline for POS, LEM"
-            case .roberta:
-                "XLM-roBERTa based pipeline with SentPiece tokenizer"
-            case .camembert:
-                "CamemBERT based pipeline with SentPiece tokenizer"
-            case .cnnBiLSTM:
-                "architectureConflict"
-            default:
-                "Undetermined as yet, as coming from optional"
-        }
-    }
+    var description: String  {modelArchitecture?.description ?? "No description found"}
+
     init( ){  }
     
     func convertToRealRNNPipe(
@@ -213,8 +175,6 @@ final class RNNPipelineLoader: ObservableObject, PipelineLoader{
         onProgress: @MainActor @Sendable (Int, String) -> Void
     ) async throws -> RNNPipeline {
         let myConfig: TaggerConfig = myConfig
-//        let languageCode = myConfig.parsingConfig.selectedLanguage.rawValue
-//        let treebank = await myConfig.parsingConfig.selectedTreebank.short
         let languageCode = pipelineBuildRequest.languageCode.rawValue
         let treebank = pipelineBuildRequest.treebank.rawValue
 
@@ -225,18 +185,11 @@ final class RNNPipelineLoader: ObservableObject, PipelineLoader{
         let config = MLModelConfiguration()
         config.computeUnits = .all
         
-//        guard let taggerFileName = Bundle.main.url(forResource: "\(languageCode)_rnn_vocab_rnn", withExtension: ".json" ) else {
-//            throw PipelineError.LoadingError.resourceMissing("\(languageCode)_rnn_vocab_rnn.json")
-//        }
         await onProgress(1, "Loading tagger data")
-//        let tagMeta = try await JSONDecoder().decode(RNNTaggerMeta.self, from: Data(contentsOf: taggerFileName))
         let tagMeta: RNNTaggerMeta = try await Bundle.main.safelyDecodeJson("\(languageCode)_rnn_vocab_rnn")
         
         await onProgress(2, "Loading lemmatizer data")
-//        guard let lemmatizerFileName = Bundle.main.url(forResource: "\(languageCode)_rnn_encoder_vocab_nmt", withExtension: ".json") else {
-//            throw PipelineError.LoadingError.resourceMissing("\(languageCode)_rnn_encoder_vocab_nmt.json")
-//        }
-//        let lemMeta = try await JSONDecoder().decode(RNNLemmatizerMeta.self, from: Data(contentsOf: lemmatizerFileName))
+
         let lemMeta: RNNLemmatizerMeta = try await Bundle.main.safelyDecodeJson("\(languageCode)_rnn_encoder_vocab_nmt")
         
         await onProgress(3, "Loading tagger model")
@@ -279,25 +232,7 @@ class BERTlikePipelineLoader: ObservableObject, PipelineLoader{
     var seqLen: Int = 512
     var maxWords: Int = 192
     let verbosity: Verbosity = Verbosity.level0
-
-    var description: String {
-        switch modelArchitecture {
-            case .distilbert:
-                "DistilBERT based pipeline with WordPiece tokenizer"
-            case .rnn:
-                "RNNTagger inspired pipeline for POS, LEM"
-            case .roberta:
-                "XLM-roBERTa based pipeline with SentPiece tokenizer"
-            case .camembert:
-                "CamemBERT based pipeline with SentPiece tokenizer"
-            case .cnnBiLSTM:
-                 "architectureConflict"
-            case .camembertav2:
-                "CamemBERTav2 based pipeline with special WPiece tokenizer"
-            default:
-                "Undetermined as yet, as coming from optional"
-        }
-    }
+    var description: String  {modelArchitecture?.description ?? "No description found"}
     
     // super lightweight init
     init( ){ }
@@ -330,8 +265,6 @@ class BERTlikePipelineLoader: ObservableObject, PipelineLoader{
         onProgress: @MainActor @Sendable (Int, String) -> Void
     ) async throws -> BERTlikePipeline{
         let myConfig: TaggerConfig = myConfig
-//        let languageCode = myConfig.parsingConfig.selectedLanguage.rawValue
-//        let treebank = await myConfig.parsingConfig.selectedTreebank.short
         let languageCode = pipelineBuildRequest.languageCode.rawValue
         let treebank = await pipelineBuildRequest.treebank.short
         let verbosity: Verbosity = myConfig.parsingConfig.verbosity
@@ -434,10 +367,6 @@ final class CNNBiLSTMPipelineLoader: ObservableObject, PipelineLoader {
     let maxWords: Int = 256
     let verbosity: Verbosity = Verbosity.level0
 
-//    private var runExplicit: Bool {
-//        UserDefaults.standard.bool(forKey: "runExplicit")
-//    }
-    
     /// 3. LIGHTWEIGHT INIT
     init() {}
 

@@ -8,7 +8,7 @@
 import SwiftUI
 struct TaggingMainViewMainButtonSectionView: View{
     @Environment(AppModel.self) internal var model
-    @Environment(MainViewParams.self) internal var mainViewParams
+//    @Environment(MainViewParams.self) internal var mainViewParams
 
     var body: some View {
         @Bindable var model = model
@@ -16,9 +16,9 @@ struct TaggingMainViewMainButtonSectionView: View{
             TaggingMainViewMainButtonBodyView()
                 // swipe action
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    if mainViewParams.taggingInProgress || 1 == 1 {
+                    if model.mainViewParams.taggingInProgress || 1 == 1 {
                         Button("Stop") {
-                            mainViewParams.showInterruptButton = true
+                            model.mainViewParams.showInterruptButton = true
                         }
                         .tint(.red)
                     }
@@ -27,11 +27,11 @@ struct TaggingMainViewMainButtonSectionView: View{
                 // confirmation dialog
                 .confirmationDialog(
                     "Interrupt",
-                    isPresented: Bindable(mainViewParams).showInterruptButton,
+                    isPresented: Bindable(model.mainViewParams).showInterruptButton,
                     titleVisibility: .visible
                 ){
                     Button("Stop", role: .destructive){
-                        mainViewParams.interruptSignalled = true
+                        model.mainViewParams.interruptSignalled = true
                         model.myConfig.progressConfig.processingStatus = .interrupted
                     }
                     Button("Cancel", role: .cancel){ }

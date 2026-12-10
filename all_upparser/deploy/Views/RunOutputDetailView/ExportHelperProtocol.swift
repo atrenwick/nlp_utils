@@ -79,9 +79,9 @@ extension ExportHelper {
         processingStatus: ProcessingStatus
     ) throws -> RunOutput {
         @Bindable var model = model
-        var newRunNumber: Int = model.runNum
+        var newRunNumber: Int = model.mainViewParams.runNum
         newRunNumber += 1
-        model.runNum = newRunNumber
+        model.mainViewParams.runNum = newRunNumber
         
         let exportContent = TaggerConfig.ExportConfig.GeneralOutputMakingWorkflow.makeExportContent(
             headers: run.runMetas.safeHeaderAttribs,

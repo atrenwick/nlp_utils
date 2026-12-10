@@ -8,11 +8,11 @@ import SwiftUI
 
 ///BigGoButtonReadinessExtractedView is the alert section that appears based on `missingReqsMessage` which is a calculated property
 struct TaggingMainGoSectionUpperHalfView: View{
-    @Environment(MainViewParams.self) internal var mainViewParams
+//    @Environment(MainViewParams.self) internal var mainViewParams
     @Environment(AppModel.self) internal var model
     
     var body: some View {
-        @Bindable var mainViewParams = mainViewParams
+        @Bindable var mainViewParams = model.mainViewParams
         @Bindable var model = model
         /// this has calculated property auto-hiding, showing, based on config ; same value (de)activates the button, in its own view
         TaggingMainViewBigGoButtonReadinessView(
