@@ -486,7 +486,6 @@ struct TaggerConfig{
                 return delegate.results
             }
         }
-        
         // FOundaiton + NaturalLanguage
         enum SentencizationWorkflow{
             //----------------------------------------------------------------------------------------------------------------------------
@@ -1714,9 +1713,9 @@ struct TaggerConfig{
         //MARK: Uses Swiftui:: Bindable
         static func makeTidyRunOutput(myConfig: TaggerConfig, pipelineRequest: PipelineBuildRequest, model: AppModel ) -> RunOutput {
 
-            var newRunNumber: Int = model.runNum
+            var newRunNumber: Int = model.mainViewParams.runNum
             newRunNumber += 1
-            model.runNum = newRunNumber
+            model.mainViewParams.runNum = newRunNumber
             let runID = myConfig.outputData.safeHeaderAttribs.runID
             let processingStatus = myConfig.progressConfig.processingStatus
             let exportContent = TaggerConfig.ExportConfig.GeneralOutputMakingWorkflow.makeExportContent(

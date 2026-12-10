@@ -10,11 +10,11 @@ import SwiftUI
 /// visual of the button to push to run the pipeline
 struct TaggingMainViewProgressButtonView: View{
     @Environment(AppModel.self) private var model
-    @Environment(MainViewParams.self) internal var mainViewParams
+//    @Environment(MainViewParams.self) internal var mainViewParams
     var previous: Int = 0
 
     var body: some View {
-        @Bindable var mainViewParams = mainViewParams
+        @Bindable var mainViewParams = model.mainViewParams
         Group {
             VStack {
                 HStack {

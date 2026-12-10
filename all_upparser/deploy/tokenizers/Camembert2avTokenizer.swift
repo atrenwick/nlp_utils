@@ -117,13 +117,6 @@ struct CamemBERTv2Tokenizer: Sendable, BERTlikeTokenizerHelper,WPieceHelper {
         }
         return ids
     }
-    // moved to extension
-//    func subtokens(for word: String) -> [String] { strings(for: pieces(for: word)) }
-    // moved to extension
-//    func encodeUnpadded(words: [String]) -> (inputIDs: [Int32], wordIndex: [Int32]) {
-//        let result = encodeDetailed(words: words, collectPieces: false)
-//        return (result.inputIDs, result.wordIndex)
-//    }
 
     func encode(words: [String], seqLen: Int, maxWords: Int) throws -> BERTpipeEncodedSentence? {
         let detailed = encodeDetailed(words: words, collectPieces: showWordPieces)
@@ -144,25 +137,6 @@ struct CamemBERTv2Tokenizer: Sendable, BERTlikeTokenizerHelper,WPieceHelper {
             validSlots: words.count + 1
         )
     }
-
-//    private func encodeDetailed(words: [String], collectPieces: Bool)
-//        -> (inputIDs: [Int32], wordIndex: [Int32], pieces: [[Int32]]) {
-//        var ids: [Int32] = [clsID]
-//        var wordIndex: [Int32] = [0]                    // ROOT slot points at [CLS]
-//        var perWord: [[Int32]] = []
-//        for word in words {
-//            wordIndex.append(Int32(ids.count))
-//            let wordPieces = pieces(for: word)
-//            ids.append(contentsOf: wordPieces)
-//            if collectPieces { perWord.append(wordPieces) }
-//        }
-//        ids.append(sepID)
-//        return (ids, wordIndex, perWord)
-//    }
-
-//    private func strings(for ids: [Int32]) -> [String] {
-//        ids.map { String(decoding: idToToken[Int($0)], as: UTF8.self) }
-//    }
 
     // MARK: Normalizer
     // 1. every \p{Z} scalar -> " "   2. delete [\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f] | Cf | Co | Cs | U+FE0F

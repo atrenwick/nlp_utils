@@ -10,10 +10,11 @@ internal import UniformTypeIdentifiers
 import Combine
 
 typealias PipelineKey = String
-struct TaggingMainView: View, MainTagProcessHelper {
+struct TaggingMainView: View, MainTagProcessViewHelper {
     @Environment(AppModel.self) internal var model
-    @State var mainViewParams: MainViewParams = MainViewParams()
-    
+//    @State var mainViewParams: MainViewParams = MainViewParams()
+    @State var mainViewUIParams: MainViewUIParams = MainViewUIParams()
+
     var body: some View {
         @Bindable var model = model
         
@@ -53,7 +54,8 @@ struct TaggingMainView: View, MainTagProcessHelper {
                 }
             }
         }
-        .environment(mainViewParams)
+//        .environment(mainViewParams)
+        .environment(mainViewUIParams)
         .onAppear(perform: loadButtonColours)
     }
 }

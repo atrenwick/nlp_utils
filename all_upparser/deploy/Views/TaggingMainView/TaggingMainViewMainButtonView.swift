@@ -6,27 +6,29 @@
 //
 import SwiftUI
 
-struct TaggingMainViewMainButtonBodyView: View, MainTagProcessHelper{
+struct TaggingMainViewMainButtonBodyView: View, MainTagProcessViewHelper {
+//    var mainViewUIParams: MainViewUIParams
+    
     @Environment(AppModel.self) internal var model
-    @Environment(MainViewParams.self) internal var mainViewParams
+//    @Environment(MainViewParams.self) internal var mainViewParams
+    @Environment(MainViewUIParams.self) internal var mainViewUIParams
+
     var body: some View{
-        @Bindable var model = model
-        @Bindable var mainViewParams = mainViewParams
         VStack{
             TaggingMainGoSectionUpperHalfView()
             Button {
-                runTagging(
-                    taggingInProgress: $mainViewParams.taggingInProgress,
-                    isFirstRun: $mainViewParams.isFirstRun,
+                model.runTagging(
+                    taggingInProgress: model.mainViewParams.taggingInProgress,
+                    isFirstRun: model.mainViewParams.isFirstRun,
                 )
             } label: {
                 TaggingMainViewProgressButtonView()
             }
             .buttonStyle(.borderedProminent)
-            .tint(bigButtonColor)
+            .tint(model.pipelineCache.isLive ? .green : .orange)
             .clipShape(Capsule())
             .controlSize(.large)
-            .disabled(mainViewParams.taggingInProgress || !model.isPipelineReady)
+            .disabled(model.mainViewParams.taggingInProgress || !model.isPipelineReady)
             .padding()
         }
     }
