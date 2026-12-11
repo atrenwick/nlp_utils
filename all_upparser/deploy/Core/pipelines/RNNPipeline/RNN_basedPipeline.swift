@@ -182,8 +182,7 @@ final class RNNPipeline: PipelineHelper, LinguisticProcessingHelper, ObservableO
     }
     
     // MARK: Step 2 -- per-sentence processing
-    /// Same contract as CNNBiLSTMPipeline.runOnSentence. Level 2 = tags, level 3 = lemmas.
-    /// RNNTagger has no parser or feature head, so features, heads and relations stay "_".
+    ///Built like CNNBiLSTMPipeline.runOnSentence. L2= tags, l3=lemmas. Head,feats,deprel are "_"
     func runOnSentence(_ sentence: HashableSentence, myConfig: TaggerConfig) -> OnSentResult {
         if verbosity.rawValue > 1 { print("running on sents with RNNTagger + NMT pipeline") }
         let wordPieceCount = -5
@@ -240,7 +239,6 @@ final class RNNPipeline: PipelineHelper, LinguisticProcessingHelper, ObservableO
     }
     
     // MARK: Tagger
-    
     /// One tag string per word. Character windows are built exactly as Data.get_charIDs does.
     private func predictTags(for forms: [String]) throws -> [String] {
         let n = forms.count
@@ -301,7 +299,6 @@ final class RNNPipeline: PipelineHelper, LinguisticProcessingHelper, ObservableO
         cacheLock.unlock()
         return result
     }
-    /// note :: RNN lemmatizer so stays here
     /// Source sequence: the letters of the word, "##", the letters of the tag (one symbol per Unicode scalar).
     /// Then run the encoder once and the decoder step greedily, as NMT.translate does.
     private func generateLemma(form: String, tag: String) throws -> String? {

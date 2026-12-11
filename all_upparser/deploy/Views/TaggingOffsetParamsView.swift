@@ -13,10 +13,10 @@ struct TaggingOffsetParamsView: View{
     var body: some View{
         @Bindable var model = model
         Form {
-            Toggle(isOn: $model.usePreviousRun) {
+            Toggle(isOn: $model.mainViewParams.usePreviousRun) {
                 Text("Restart last interrupted")
             }
-            .onChange(of: model.usePreviousRun){_, newValue in
+            .onChange(of: model.mainViewParams.usePreviousRun){_, newValue in
                 if newValue == true && model.previousResumable {
                     model.requestedOffset = model.previousRun[0].runMetas.processedCount
                 }

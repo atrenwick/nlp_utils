@@ -13,7 +13,7 @@ struct TaggingMainViewMultiparseLabelView: View{
             Text("Multiparses")
             Spacer()
             Image(systemName: "\(model.myConfig.parsingConfig.pipelineRequests.count).circle.fill" )
-        }.foregroundStyle( model.currentMode == .multi ? .green : .blue )
+        }.foregroundStyle( model.mainViewParams.currentMode == .multi ? .green : .blue )
 
     }
 }

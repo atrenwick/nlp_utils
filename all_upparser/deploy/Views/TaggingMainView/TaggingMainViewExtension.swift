@@ -10,7 +10,6 @@ import SwiftUI
 class MainViewUIParams{
     var buttonColor1: Color = .yellow
     var buttonColor2: Color = .orange
-    
 }
 
 protocol MainTagProcessViewHelper{
@@ -19,8 +18,6 @@ protocol MainTagProcessViewHelper{
 }
 
 extension MainTagProcessViewHelper{
-    // MARK: calculated properties
-    
     var bigButtonColor: Color {
         if model.pipelineCache.isLive{
             return mainViewUIParams.buttonColor1

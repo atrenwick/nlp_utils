@@ -547,17 +547,6 @@ class AppModel {
         myConfig.progressConfig.appleProgress.completedUnitCount = Int64(myConfig.progressConfig.processedCount)
     }
 
-
-     
-    // add a leading edge swipe to set as run1, run2
-    //MARK: Methods
-
-        
-
-
-        
-
-
     func addRemoveForComparison(run: RunOutput) {
         var existingIDs: [String] = []
         for run in runsToCompare{ existingIDs.append(run.runID) }
@@ -575,11 +564,9 @@ class AppModel {
     /// func to take an already evaluated runID and then do a delete on it, to avoid simultaneous access attempts from getID and deleteItem
     func deleteRun(runID: String){ allRunOutputs.removeAll {$0.runID == runID} }
 
-    
     func makeRunLabel(run: RunOutput, num: Int) -> String{
          "Run \(num + 1): \(run.runMetas.sourceFileName) | \(run.runMetas.lang) | \(run.runMetas.safeHeaderAttribs.modelArchitecture) | \(run.runMetas.treebank) | \(run.runMetas.exportFormat)"
     }
-
     
     func insertTempToken(_ position: InsertPosition, relativeTo id: UUID){
         guard let index = toks.firstIndex(where: { $0.id == id }) else { return }
@@ -664,7 +651,6 @@ class AppModel {
             return nil
         }
     }
-    
 
     enum OutputFunctions{
     static func consolidateRunsToXML(runs: [RunOutput]){
@@ -727,9 +713,8 @@ class AppModel {
         
     static func processOneToken(token: Token, toksInCurrentSent: Dictionary<String,ConsolidatedToken>, runDesc: String) -> ConsolidatedToken {
         var currentToken: ConsolidatedToken
-        let currentTokID: String
+        let currentTokID: String = token.unwrappedUUID
         
-        currentTokID = token.unwrappedUUID
         if toksInCurrentSent.keys.contains(currentTokID){
             currentToken = toksInCurrentSent[currentTokID]!
         } else {
@@ -748,7 +733,6 @@ class AppModel {
             currentToken.appendAnnotations(conllDataToken: token, runDesc: runDesc, annotation: thisAnnotation)
         }
         return currentToken
-
     }
     
     static func processOneSentence(sentToTokDict: Dictionary<String,[String:ConsolidatedToken]>, sent: Sentence, runDesc: String) -> (Dictionary<String,ConsolidatedToken>, String) {
@@ -809,7 +793,6 @@ class AppModel {
             return outputString
         }
     }
-    
 }
 
 /// cache object to hold the currently loaded pipeline and allow verification of change

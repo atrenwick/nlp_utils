@@ -201,6 +201,28 @@ struct RegexLangPatternToLangMap: Identifiable{
     }
 }
 
+struct ComparisonElement: Identifiable {
+    var id = UUID()
+    let uuid: String
+    let tokID: String
+    let form: String
+    
+    let pos1: String
+    let pos2: String
+    
+    let lemma1: String
+    let lemma2: String
+    
+    let feats1: String
+    let feats2: String
+    
+    let deprel1: String
+    let deprel2: String
+
+    let head1: String
+    let head2: String
+}
+
 struct Sentence: Identifiable, Codable {
     var id = UUID()
     let sentID: String
