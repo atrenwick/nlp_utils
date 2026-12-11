@@ -38,7 +38,6 @@ struct TaggingMainView: View, MainTagProcessViewHelper {
                     TaggingMainViewMultiparseLabelView()
                 }
             }
-            
             ExportConfigExtractedView()
             
             // MARK: the Go button is in here
@@ -54,8 +53,6 @@ struct TaggingMainView: View, MainTagProcessViewHelper {
                 }
             }
         }
-//        .environment(mainViewParams)
-        .environment(mainViewUIParams)
         .onAppear(perform: loadButtonColours)
     }
 }

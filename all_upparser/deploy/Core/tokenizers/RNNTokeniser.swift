@@ -194,7 +194,6 @@ struct RNNTaggerTokenizer {
     }
 
     // MARK: - Main loop
-
     private func tokenizedScalars(_ text: String) -> Scalars {
         var scalars = Array(text.unicodeScalars)
         if scalars.first == "\u{FEFF}" { scalars.removeFirst() }      // optional byte order mark

@@ -140,36 +140,7 @@ struct WordPieceTokenizer: Sendable, BERTlikeTokenizerHelper, WPieceHelper {
         }
         return ids.isEmpty ? [unkID] : ids
     }
-    // moved to wphelperext
-    ///Subword strings for one word, eg ["play", "##ing"]. Always available, indep. of showWordPieces.
-//    func subtokens(for word: String) -> [String] {
-//        strings(for: pieces(for: word))
-//    }
-    // moved to extension
-    /// Unpadded encoding: [CLS] pieces... [SEP] and the ROOT-first word index.
-//    func encodeUnpadded(words: [String]) -> (inputIDs: [Int32], wordIndex: [Int32]) {
-//        let result = encodeDetailed(words: words, collectPieces: false)
-//        return (result.inputIDs, result.wordIndex)
-//    }
-    // moved to extension
-//    private func encodeDetailed(words: [String], collectPieces: Bool)
-//        -> (inputIDs: [Int32], wordIndex: [Int32], pieces: [[Int32]]) {
-//        var ids: [Int32] = [clsID]
-//        var wordIndex: [Int32] = [0]                    // ROOT slot points at [CLS]
-//        var perWord: [[Int32]] = []
-//        for word in words {
-//            wordIndex.append(Int32(ids.count))
-//            let wordPieces = pieces(for: word)
-//            ids.append(contentsOf: wordPieces)
-//            if collectPieces { perWord.append(wordPieces) }
-//        }
-//        ids.append(sepID)
-//        return (ids, wordIndex, perWord)
-//    }
-    // moved to extension
-//    private func strings(for ids: [Int32]) -> [String] {
-//        ids.map { String(decoding: idToToken[Int($0)], as: UTF8.self) }
-//    }
+
     /// Padded encoding for the fixed-length Core ML model. Use the same seqLen and maxWords
     /// the model was converted with (convert_bert.py prints them).
     func encode(words: [String], seqLen: Int, maxWords: Int) throws ->  BERTpipeEncodedSentence? {
